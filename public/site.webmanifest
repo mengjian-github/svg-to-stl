@@ -1,0 +1,16 @@
+{
+  "name": "SVG to Stl",
+  "short_name": "SVG to Stl",
+  "description": "Convert SVG to STL free in your browser. No upload, no sign-up: set width in mm, keep holes, preview the 3D mesh, download a verified binary STL.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0c1d3a",
+  "theme_color": "#0c1d3a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

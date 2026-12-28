@@ -1,0 +1,53 @@
+{
+  "title": "Terms of Use – SVG to Stl",
+  "description": "Simple terms for the free SVG to STL converter at svg-to-stl.com: use it as-is, check your results, and respect the rights to the files you convert.",
+  "h1": "Terms of Use",
+  "heroText": "These terms cover your use of the SVG to STL converter on this site. By using the tool you accept them.",
+  "ctas": [
+    {
+      "label": "Use the converter",
+      "href": "/",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "service",
+      "title": "What the service is",
+      "body": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or reference material. The converter turns two-dimensional SVG outlines into a three-dimensional mesh: it honors the viewBox and transforms, keeps holes open, and exports a binary STL sized in millimetres, reporting the triangle count with the download."
+    },
+    {
+      "id": "check-your-results",
+      "title": "Check your results",
+      "body": "The tool rejects malformed files, unsupported shapes and unclosed outlines, and it blocks a broken mesh rather than exporting one. Still, the export is provided as-is: before sending a file to a 3D printer, confirm the width in mm and the extrusion height are what you intended and inspect the model in your slicer. You are responsible for the prints you make."
+    },
+    {
+      "id": "your-files",
+      "title": "Your files and rights",
+      "body": "You keep all rights to the SVG you convert and to the STL you get back. Convert only files you own or are allowed to use. Do not use the service to break the law or to attempt to disrupt the site."
+    },
+    {
+      "id": "liability",
+      "title": "Liability",
+      "body": "The service is offered without warranty. To the fullest extent the law allows, the site's owner is not liable for lost material, failed prints or other damages arising from your use of the tool. Questions about these terms go through the [contact form](/contact/), and our data practices are described in the [privacy policy](/privacy/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Terms of Use",
+        "author": {
+          "@type": "Organization",
+          "name": "SVG to Stl"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "SVG to Stl"
+        },
+        "url": "https://svg-to-stl.com/terms/"
+      }
+    ]
+  }
+}

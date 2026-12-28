@@ -1,0 +1,271 @@
+{
+  "title": "SVG to Stl — Free SVG to STL Converter in Your Browser",
+  "description": "Free SVG to STL converter in your browser. Set width in mm and extrusion height, keep holes open, verify a closed mesh and download a binary STL with no sign-up.",
+  "h1": "SVG to STL Converter",
+  "heroText": "SVG to Stl is a free SVG to STL converter that turns closed vector drawings into millimetre-sized binary STL models with holes kept intact. Set the width, check the extruded preview and download in your browser, with no sign-up.",
+  "ctas": [
+    {
+      "label": "Convert an SVG",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "See logo and keychain examples",
+      "href": "/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "tool",
+      "title": "Make a solid from your drawing",
+      "body": "Start with an SVG file or the original gear sample, then turn its flat outline into a measured solid. The converter shows the silhouette and the extruded shape together, with holes preserved between the flat drawing and the solid.",
+      "steps": [
+        {
+          "title": "Choose a file or try the gear",
+          "body": "Drop a local SVG into the workspace or pick one from your device. If you want to explore first, choose the explicit sample action to load the original gear with its centre opening. The file picker itself stays clear for your own drawing, and choosing a replacement starts a fresh conversion rather than mixing geometry from two files."
+        },
+        {
+          "title": "Set width and depth in millimetres",
+          "body": "Enter the finished width in mm; the other horizontal dimension follows automatically so the drawing is never stretched out of proportion. Set the extrusion height for the thickness of the part, and adjust curve detail when rounded outlines need finer segments or a simpler mesh. Reset returns the geometry settings to their starting values without pretending to change your source artwork."
+        },
+        {
+          "title": "Inspect the silhouette and the 3D mesh",
+          "body": "Compare the flat SVG silhouette with the extruded model to confirm that only the intended interiors were filled. Rotate the 3D view to look along the side walls, and zoom in on narrow bridges, corners and interior cut-outs. Dimension labels show the current width, height and depth in mm, giving you a direct check against the space the printed part must occupy."
+        },
+        {
+          "title": "Download a binary STL",
+          "body": "When the preview matches the part you want, export a binary STL whose coordinates are expressed in mm. The result readout reports the finished dimensions and triangle count alongside the download, so you can match the file in your slicer to the settings you reviewed. STL carries surface triangles rather than editable vector paths, which is exactly what slicers and mesh tools expect."
+        }
+      ]
+    },
+    {
+      "id": "examples",
+      "title": "Logo and keychain workflows",
+      "body": "Two common jobs need different checks: a logo badge depends on clean negative space, while a keyring depends on a ring opening that still fits its hardware. Use these starting settings as practical examples, then adjust them for your own drawing and printer.",
+      "steps": [
+        {
+          "title": "Logo badge: prepare a single clear mark",
+          "body": "Start with a vector logo saved as SVG rather than a screenshot wrapped in SVG markup. Convert lettering to outlines in your vector editor, remove decorative background rectangles you do not want printed, and check counters in letters such as A, B, O and R. Those enclosed counters are holes in the solid, not blank paint that can simply be ignored during extrusion."
+        },
+        {
+          "title": "Logo badge: size and read the preview",
+          "body": "For a desk badge or prototype plaque, try an overall width such as 60 mm with an extrusion height around 3 mm as a starting point. Because proportions stay locked, enter the width first and read the resulting second horizontal dimension from the dimension labels. Rotate the model until you can see both the face and the narrow spaces between neighbouring strokes."
+        },
+        {
+          "title": "Logo badge: check islands and export",
+          "body": "Look for tiny islands, hairline gaps and overlapping parts of the mark before downloading. A thin bridge may look acceptable on screen yet be awkward for a nozzle to print, so judge the smallest feature relative to your slicer and material. Once the silhouette and mesh agree, download the STL and confirm the slicer imports it at the millimetre size shown beside the download."
+        },
+        {
+          "title": "Keychain: plan the ring hole around the width",
+          "body": "A keychain blank combines an outer contour with one interior loop for a split ring. Decide the finished outer width first, then check what proportion of that width your ring opening occupies, since changing the overall width scales the whole outline together. For example, a drawing whose opening is one fifth of its outer width will keep that one-fifth ratio at every width you enter."
+        },
+        {
+          "title": "Keychain: set thickness and curve detail",
+          "body": "Try an overall width near 40 mm and an extrusion height of 3 mm for a first test piece, then change the depth if you want a stiffer tag. Give rounded outer edges enough curve detail to look smooth without creating a needlessly dense file. Keep the ring opening well away from the outer edge so a continuous wall remains around it after scaling."
+        },
+        {
+          "title": "Keychain: verify the passage before printing",
+          "body": "Inspect the top face straight on and then from an angle to confirm that the ring opening passes completely through the thickness. A centre or off-centre cut-out must remain open in the downloaded model, with clean side walls connecting its top and bottom rims. If the opening disappears in the silhouette, fix the source contours rather than trying to compensate with a deeper extrusion."
+        }
+      ]
+    },
+    {
+      "id": "how-it-works",
+      "title": "How SVG becomes a watertight mesh",
+      "body": "The converter treats an SVG document as inert drawing data, not as a web page to run. Geometry is interpreted against SVG coordinate rules, turned into closed surfaces and built into a triangle mesh with consistent face orientation.",
+      "steps": [
+        {
+          "title": "Read geometry without running markup",
+          "body": "The parser reads SVG geometry directly from the file bytes without inserting elements into the page's document structure. Scripts, event handlers and other active instructions never execute, and the parser does not fetch linked resources to complete a picture. Supported outlines come from closed paths and basic vector shapes, while content outside that geometric job is handled by the rejection rules below."
+        },
+        {
+          "title": "Map the viewBox and apply transforms",
+          "body": "An SVG's viewBox defines the drawing's own coordinate rectangle, which may differ from the width and height attributes printed on the root element. The coordinate rules in the [SVG 2 specification](https://www.w3.org/TR/svg2/coords.html) explain how user units sit inside a viewport. The converter honours the viewBox mapping and applies group and shape transforms so a scaled, translated or rotated outline lands in its intended position before millimetre sizing is calculated."
+        },
+        {
+          "title": "Decide inside and outside with fill rules",
+          "body": "A compound path can contain an outer contour and one or more inner contours in either direction. The fill rule determines which enclosed regions count as interior material: nonzero winding and evenodd can give different answers for the same nested loops. The behaviour follows the W3C's [fill-rule definition](https://www.w3.org/TR/SVG2/painting.html#FillRuleProperty), allowing a hole bounded by an inner contour to remain unfilled instead of becoming a solid cap."
+        },
+        {
+          "title": "Triangulate caps with their openings",
+          "body": "Each flat end of the extruded part is a planar region that may have islands of empty space inside it. The cap triangulator builds triangles across the material while routing them around interior contours, so a through-hole is bordered by triangle edges rather than crossed by a hidden sheet of triangles. Only after those planar faces exist does extrusion give the region its requested depth."
+        },
+        {
+          "title": "Build side walls and orient every face",
+          "body": "Vertical walls join corresponding points of each closed contour between the bottom cap and the top cap. Faces are oriented consistently so exterior surfaces and the inside surfaces of openings face outward from the solid, forming a watertight mesh. The result is a closed, manifold-style boundary intended for slicing, and the next stage checks that boundary numerically before a file is offered."
+        }
+      ]
+    },
+    {
+      "id": "svg-preparation",
+      "title": "Prepare an SVG that extrudes cleanly",
+      "body": "Clean vector topology matters more than decorative styling. Ten minutes spent tidying contours in a drawing program prevents most surprises that appear only after a part reaches the slicer.",
+      "steps": [
+        {
+          "title": "Close every contour that bounds material",
+          "body": "An open stroke can be drawn on screen with a thick line yet have no enclosed interior to extrude. Join the endpoints of open paths or rebuild the shape as a closed outline, then inspect the filled view rather than relying on a coloured stroke. Expand strokes to filled paths when the stroke width itself is the shape you intend to print."
+        },
+        {
+          "title": "Resolve overlaps and self-crossings",
+          "body": "Two shapes stacked on top of each other in a drawing program may share edges or cross one another in ways that produce internal walls after extrusion. Use your editor's union or combine operation to turn overlapping pieces of one part into a single outer boundary. Where a self-intersecting loop creates ambiguous regions, simplify the path until crossings are gone."
+        },
+        {
+          "title": "Turn live text into outlines",
+          "body": "Font glyphs depend on fonts installed on the computer opening the file, and the converter does not substitute a system typeface. Convert text objects to paths or outlines in the original editor and inspect tight joins such as the enclosed centres of letters and small gaps beside serifs. Once converted, move or scale letters only as part of a deliberate layout check."
+        },
+        {
+          "title": "Remove detail smaller than the print",
+          "body": "A vector file can hold dozens of tiny flecks, micro-notches and points that contribute nothing at the finished millimetre width. Delete stray fragments outside the visible mark and merge unnecessary collinear points, especially along curves exported from traced artwork. Fewer meaningless vertices make the intended silhouette easier to inspect and reduce the chance of triangulation trouble."
+        },
+        {
+          "title": "Check proportions before choosing width",
+          "body": "Because width scaling preserves the drawing's aspect ratio, an overly tall or wide blank viewBox can influence how the finished dimensions are interpreted. Crop or tidy the drawing bounds in your editor when invisible leftovers stretch the artwork's extents. Check the ratio between outer size and critical openings in the source, since both will scale by the same factor."
+        }
+      ]
+    },
+    {
+      "id": "checks-and-errors",
+      "title": "Checks before download and clear errors",
+      "body": "A preview that looks plausible can still contain bad triangles or an outdated download from an earlier attempt. Exports are therefore gated by geometry checks, file-structure checks and explicit failure handling.",
+      "steps": [
+        {
+          "title": "Prove the reference rectangle volume",
+          "body": "A 30 x 20 x 3 mm rectangular test solid has a simple expected volume: 30 multiplied by 20 multiplied by 3, which equals 1800 cubic mm. Checking the triangulated solid against that known result catches wrong scale factors, flipped caps and accidental thickness errors that a casual glance at a perspective view can miss."
+        },
+        {
+          "title": "Count every shared edge twice",
+          "body": "On a closed solid, each undirected edge is shared by exactly two triangles: one on each adjoining face. Counting occurrences across the exported triangle list detects cracks where boundary edges appear only once and T-junction style defects where an edge appears more often. The mesh must pass this closure test rather than merely looking connected on screen."
+        },
+        {
+          "title": "Require finite coordinates and exact bytes",
+          "body": "Every vertex coordinate must be a finite number, excluding NaN and infinite values that break slicers. A binary STL also has a predictable length: an 84-byte header and triangle-count field followed by exactly 50 bytes per triangle, including its normal, three vertices and attribute bytes. File size and structure are checked against the reported triangle count."
+        },
+        {
+          "title": "Block broken meshes and stale downloads",
+          "body": "If closure, finite-vertex or structural checks fail, the converter withholds the broken mesh instead of offering it as a printable result. Choosing a replacement file clears any previous download immediately, so a failed second attempt can never leave the first model's button looking like its outcome. You must fix the source geometry and produce a passing result before downloading again."
+        },
+        {
+          "title": "Read the reason, then fix that input",
+          "body": "Active scripts or event attributes are rejected because markup must stay inert; remove the script or interactive behaviour and export plain geometry. External references and linked assets are refused because nothing may be fetched; embed or flatten needed shapes locally, then remove the link. Malformed markup calls for re-exporting valid SVG, excessive complexity calls for simplifying geometry, and unsupported elements call for converting them to ordinary closed paths or basic shapes."
+        }
+      ]
+    },
+    {
+      "id": "privacy-and-scope",
+      "title": "Local processing and honest limits",
+      "body": "Files stay on your device throughout conversion, which also defines what this website can and cannot do for you. It is a focused vector extruder rather than a general modelling service.",
+      "steps": [
+        {
+          "title": "Keep files inside browser memory",
+          "body": "Parsing, triangulation, extrusion and binary file creation happen locally in your browser tab. Processing a drawing sends no file data in network requests to the site's server or to a third-party conversion service. Because there is no upload step, the server does not hold a copy of your SVG or finished STL after you close or reload the tab."
+        },
+        {
+          "title": "Know what is outside the task",
+          "body": "The tool extrudes flat vector contours; it does not trace photographs, generate models with AI, repair arbitrary broken CAD meshes or replace a parametric modeller. Text must already be outlined and unsupported SVG features must be simplified in your drawing software. If a design needs sculpted reliefs or moving parts with mechanical clearances, model those jobs in software made for 3D printing."
+        },
+        {
+          "title": "Read the policies and independence note",
+          "body": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or references. The [Privacy Policy](/privacy/) explains data handling and contact, the [Terms of Use](/terms/) cover acceptable use and warranty boundaries, and the [Cookie Policy](/cookies/) explains the site's limited cookie practice. They are available from the footer on every visit."
+        }
+      ]
+    },
+    {
+      "id": "start-converting",
+      "title": "Turn your SVG into a printable STL",
+      "body": "[Convert my SVG](/) to check the millimetre dimensions and download the model."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Does an STL keep SVG colours or layers?",
+      "answer": "No. A binary STL stores triangle positions and surface orientation, not paint fills, named layers or font styles. Separate coloured shapes become geometry according to their outlines and overlap, and your slicer applies material or filament settings separately."
+    },
+    {
+      "question": "Can I sell parts made from an exported file?",
+      "answer": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the [Terms of Use](/terms/) for the full boundary."
+    },
+    {
+      "question": "Can I convert a folder of SVGs in one batch?",
+      "answer": "Conversion is one drawing at a time so that width, extrusion height and preview checks belong to a specific part. Download its STL, then load the next SVG. Each replacement starts from a fresh result rather than combining separate drawings into one model."
+    },
+    {
+      "question": "Does it work on phones and narrow screens?",
+      "answer": "The conversion and real binary download are designed and checked at a 320-pixel viewport as well as on desktop. Any current browser with JavaScript enabled can run the local geometry work. Very detailed drawings still depend on the memory and processing capacity of the device you use."
+    },
+    {
+      "question": "Is a passing STL the same as tuned slicer settings?",
+      "answer": "A passing result confirms model geometry and file structure, not your printer's temperature, layer height, wall count or infill. Import the STL into your slicer, confirm it reads the dimensions in mm, and choose print settings suited to the material and the size of the smallest features."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://svg-to-stl.com/#app",
+        "name": "SVG to Stl",
+        "url": "https://svg-to-stl.com/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any modern web browser",
+        "description": "Free browser-based SVG to STL converter with millimetre sizing, hole-preserving extrusion and local binary STL export.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "SVG to Stl",
+          "url": "https://svg-to-stl.com/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://svg-to-stl.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does an STL keep SVG colours or layers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. A binary STL stores triangle positions and surface orientation, not paint fills, named layers or font styles. Separate coloured shapes become geometry according to their outlines and overlap, and your slicer applies material or filament settings separately."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I sell parts made from an exported file?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the Terms of Use at https://svg-to-stl.com/terms/ for the full boundary."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I convert a folder of SVGs in one batch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Conversion is one drawing at a time so that width, extrusion height and preview checks belong to a specific part. Download its STL, then load the next SVG. Each replacement starts from a fresh result rather than combining separate drawings into one model."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work on phones and narrow screens?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The conversion and real binary download are designed and checked at a 320-pixel viewport as well as on desktop. Any current browser with JavaScript enabled can run the local geometry work. Very detailed drawings still depend on the memory and processing capacity of the device you use."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is a passing STL the same as tuned slicer settings?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A passing result confirms model geometry and file structure, not your printer's temperature, layer height, wall count or infill. Import the STL into your slicer, confirm it reads the dimensions in mm, and choose print settings suited to the material and the size of the smallest features."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

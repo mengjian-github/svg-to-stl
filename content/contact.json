@@ -1,0 +1,40 @@
+{
+  "title": "Contact SVG to Stl",
+  "description": "Found a wrong result, a missing feature or a privacy question? Write to the owner of SVG to Stl through the message form.",
+  "h1": "Contact",
+  "heroText": "This site has no accounts and no support desk, just its owner. The form below reaches them directly; most messages get a reply within a few days.",
+  "ctas": [
+    {
+      "label": "Back to the converter",
+      "href": "/",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "what-to-write",
+      "title": "What to write about",
+      "body": "Tell us about a result that looks wrong, a shape that was rejected, a missing feature, or a privacy or deletion question. Include your SVG file and, for a wrong result, the settings you used and what you expected, so the problem can be reproduced."
+    },
+    {
+      "id": "what-we-cannot-help",
+      "title": "What we cannot help with",
+      "body": "We cannot design models for you, fix problems with your 3D printer or slicer, or advise on licensing someone else's artwork. If your message is about one of these, a maker or printing community is a better place to ask."
+    },
+    {
+      "id": "form-note",
+      "title": "The message form",
+      "body": "Use the form on this page with your message; add the SVG file or a short description of it where relevant. Your message is read by the site's owner only and is not added to any mailing list."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "Contact",
+        "url": "https://svg-to-stl.com/contact/"
+      }
+    ]
+  }
+}

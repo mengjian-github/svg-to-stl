@@ -1,0 +1,35 @@
+{
+  "title": "Cookie Notice – SVG to Stl",
+  "description": "SVG to Stl sets no tracking or advertising cookies. Read what the site may store in your browser and how to clear it.",
+  "h1": "Cookie Notice",
+  "heroText": "SVG to Stl does not use tracking or advertising cookies, and there is no consent banner because there is nothing to consent to.",
+  "ctas": [
+    {
+      "label": "Open the converter",
+      "href": "/",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "what-is-stored",
+      "title": "What the site may store",
+      "body": "The only thing kept in your browser is your last-used converter settings, such as width in mm and extrusion height, stored locally so the tool opens the way you left it. This never leaves your device and is not shared with anyone."
+    },
+    {
+      "id": "clearing",
+      "title": "Clearing it",
+      "body": "Clearing your browser's site data for svg-to-stl.com removes everything stored. The full data policy, including browser local processing of your files, is in the [privacy policy](/privacy/); questions go through the [contact form](/contact/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "Cookie Notice",
+        "url": "https://svg-to-stl.com/cookies/"
+      }
+    ]
+  }
+}

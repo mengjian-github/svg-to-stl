@@ -1,0 +1,54 @@
+{
+  "title": "Privacy Policy – SVG to Stl",
+  "description": "SVG to Stl processes every file with browser local processing. Your SVG never leaves your device, and this policy explains exactly what that means.",
+  "h1": "Privacy Policy",
+  "heroText": "SVG to Stl converts SVG files to STL files entirely on your own device. There is no account, no upload and no file tracking: nothing you convert is sent to a server or stored anywhere.",
+  "ctas": [
+    {
+      "label": "Open the converter",
+      "href": "/",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-processing-works",
+      "title": "Where your file goes",
+      "body": "Your SVG is parsed as inert data by code running in your browser; nothing is injected into the page and no network request is made with your file. Mesh generation, including triangulating each closed path and caps and sides, happens on your device, so a private logo or a client's artwork never leaves your computer."
+    },
+    {
+      "id": "what-we-store",
+      "title": "What we keep",
+      "body": "We keep no copies of your files, no conversion history and no email address, because there is no sign-up. The site does not run advertising or third-party analytics scripts that follow you across the web."
+    },
+    {
+      "id": "settings",
+      "title": "Your settings",
+      "body": "Your width in mm, extrusion height and curve detail choices stay in your browser for your next visit. Clearing your browser's site data removes them. See our [cookie policy](/cookies/) for the details."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Do I need to delete my files from your servers?",
+      "answer": "No. Files are processed with browser local processing and never uploaded, so there is nothing stored for you to delete. If you would like confirmation about a specific case, write to us through the [contact form](/contact/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Privacy Policy",
+        "author": {
+          "@type": "Organization",
+          "name": "SVG to Stl"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "SVG to Stl"
+        },
+        "url": "https://svg-to-stl.com/privacy/"
+      }
+    ]
+  }
+}
