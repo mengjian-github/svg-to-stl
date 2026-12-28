@@ -1,3 +1,4 @@
+import "./site.css";
 // Importing globals.css is what pulls the Tailwind theme into Next's CSS
 // pipeline (compiled, hashed, and linked into the document head). PageRenderer
 // owns <html>/<head>, but Next 16 hoists imported stylesheets into the

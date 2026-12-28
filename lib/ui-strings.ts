@@ -12,13 +12,60 @@
 // that does import it ships only these strings, never lib/site-config.json.
 // A new language is then a data change: add its entry below and its pages
 // under /{code}/, and no component changes.
-//
-// The site's to write and extend: the starter ships it empty.
 
 /** Every string the site's code uses, in the primary language. */
 const primary = {
-  // toolStart: "Start",
-  // toolErrorTooLarge: "This file is over {limit}. Trim it or pick a smaller one.",
+  skip: "Skip to content",
+  menu: "Menu",
+  navLabel: "Site",
+  convertCta: "Convert",
+  // The converter's controls.
+  chooseFile: "Choose SVG file",
+  dropHint: "Drop your SVG here, or",
+  tryGear: "Try the gear sample",
+  widthMm: "Width (mm)",
+  extrusionMm: "Extrusion height (mm)",
+  curveDetail: "Curve detail",
+  curveCoarse: "64 — Coarse",
+  curveStandard: "128 — Standard",
+  curveFine: "256 — Fine",
+  moreOptions: "More options",
+  reset: "Reset",
+  // Primary button states (one shape and hue; the words say the next step).
+  startNotReady: "Add an SVG file to convert",
+  startReady: "Convert to STL",
+  startWorking: "Converting…",
+  // Result readout.
+  resultHeading: "Verified binary STL",
+  dimensions: "Dimensions",
+  volume: "Volume",
+  triangles: "Triangles",
+  holeOpen: "Hole open",
+  edgesClosed: "Edges closed",
+  downloadStl: "Download STL",
+  silhouette: "Silhouette",
+  modelView: "Extruded model",
+  viewHint: "Drag to rotate · scroll to zoom",
+  // Sample.
+  sampleLabel: "Sample gear",
+  // Errors, each naming the fix.
+  errorScript: "This SVG contains a script or event handler, which the converter never runs. Remove the script and export plain geometry, then try again.",
+  errorExternal: "This SVG references an external file or image. Nothing may be fetched from the network — embed or flatten the shapes in your editor, then try again.",
+  errorMalformed: "This file is not valid SVG markup. Re-export it from your drawing program and try again.",
+  errorNoOutline: "No closed outline was found. The converter extrudes closed paths and basic shapes — close the path around your shape in your editor, then try again.",
+  errorTooComplex: "This drawing has too many points to convert in the browser. Simplify the geometry or lower the curve detail, then try again.",
+  errorUnknown: "The conversion failed. Check the file and try again.",
+  fileTooLarge: "This file is over 8 MB. Trim it or pick a smaller one.",
+  // Contact form.
+  contactName: "Name (optional)",
+  contactEmail: "Email for the reply",
+  contactMessage: "Message",
+  contactSend: "Send message",
+  contactSending: "Sending…",
+  contactSent: "Your message was sent. Thank you — most messages get a reply within a few days.",
+  contactEmpty: "Write your message first.",
+  contactEmailNeeded: "Add the email you want the reply at.",
+  contactFailed: "The message could not be sent. Check your connection and try again — your text is kept.",
 } satisfies Record<string, string>;
 
 export type UiStringKey = keyof typeof primary;

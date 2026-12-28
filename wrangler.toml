@@ -21,6 +21,12 @@ binding = "CF_VERSION_METADATA"
 [vars]
 NEXT_PUBLIC_SITE_URL = "https://prj-2b7b8b79-ff0-svg-to-stl.shipsite-preview.dev"
 SHIPSITE_ENVIRONMENT = "production"
+SHIPSITE_PROJECT_ID = "prj_2b7b8b79-ff0"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "svg-to-stl-com-db"
+database_id = "cd8323b4-e2ff-46d5-80c1-0c20f717377f"
 
 [env.preview]
 name = "svg-to-stl-com-preview"
@@ -41,6 +47,12 @@ binding = "CF_VERSION_METADATA"
 [env.preview.vars]
 NEXT_PUBLIC_SITE_URL = "https://prj-2b7b8b79-ff0-svg-to-stl.shipsite-preview.dev"
 SHIPSITE_ENVIRONMENT = "preview"
+SHIPSITE_PROJECT_ID = "prj_2b7b8b79-ff0"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "svg-to-stl-com-db"
+database_id = "cd8323b4-e2ff-46d5-80c1-0c20f717377f"
 
 [env.production]
 name = "svg-to-stl-com"
@@ -61,3 +73,9 @@ binding = "CF_VERSION_METADATA"
 [env.production.vars]
 NEXT_PUBLIC_SITE_URL = "https://prj-2b7b8b79-ff0-svg-to-stl.shipsite-preview.dev"
 SHIPSITE_ENVIRONMENT = "production"
+SHIPSITE_PROJECT_ID = "prj_2b7b8b79-ff0"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "svg-to-stl-com-db"
+database_id = "cd8323b4-e2ff-46d5-80c1-0c20f717377f"

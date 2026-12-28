@@ -25,6 +25,11 @@
       "id": "settings",
       "title": "Your settings",
       "body": "Your width in mm, extrusion height and curve detail choices stay in your browser for your next visit. Clearing your browser's site data removes them. See our [cookie policy](/cookies/) for the details."
+    },
+    {
+      "id": "your-files",
+      "title": "Your Files",
+      "body": "Processing that runs on your device uploads no file. The site records only an anonymous summary of each job (such as its length, format and whether it succeeded), never a file's content or name."
     }
   ],
   "faq": [

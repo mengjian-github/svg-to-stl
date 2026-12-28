@@ -196,8 +196,78 @@ async function retainedStyle(request, response, env, ctx) {
   return response;
 }
 
+// ---- Contact form (POST /api/_site/contact) --------------------------------
+const contactHits = new Map();
+
+function contactJson(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function randomHex(n) {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function contactVisitor(request) {
+  const qa = request.headers.get("x-shipsite-qa-visit");
+  if (qa) return `qa:${qa}`;
+  return request.headers.get("cf-connecting-ip") || "unknown";
+}
+
+async function handleContact(request, env) {
+  if (request.method !== "POST") return contactJson({ ok: false, error: "method_not_allowed" }, 405);
+  const visitor = contactVisitor(request);
+  const now = Date.now();
+  const recent = (contactHits.get(visitor) || []).filter((ts) => now - ts < 10 * 60 * 1000);
+  if (recent.length >= 5) return contactJson({ ok: false, error: "rate_limited" }, 429);
+  recent.push(now);
+  contactHits.set(visitor, recent);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return contactJson({ ok: false, error: "invalid_json" }, 400);
+  }
+  const email = String(body?.email ?? "").trim();
+  const message = String(body?.message ?? "").trim();
+  const name = String(body?.name ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) {
+    return contactJson({ ok: false, error: "invalid_input" }, 400);
+  }
+  if (!env.DB) return contactJson({ ok: false, error: "storage_unavailable" }, 503);
+  const id = "msg_" + randomHex(16);
+  const path = String(body?.path ?? "/contact/").slice(0, 200);
+  const payload = JSON.stringify({
+    name: name.slice(0, 200),
+    email: email.slice(0, 320),
+    message: message.slice(0, 5000),
+  });
+  try {
+    await env.DB.prepare(
+      "INSERT INTO shipsite_contact_messages (id, path, payload, created_at) VALUES (?, ?, ?, ?)",
+    )
+      .bind(id, path, payload, new Date().toISOString())
+      .run();
+  } catch (err) {
+    console.error("contact_insert_failed", err && err.message);
+    return contactJson({ ok: false, error: "storage_failed" }, 500);
+  }
+  return contactJson({ ok: true, id }, 200);
+}
+
 export default {
   async fetch(request, env, ctx) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/_site/contact") return handleContact(request, env);
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const canonical = publicHostRedirect(request, env);
