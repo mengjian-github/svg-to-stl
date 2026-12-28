@@ -15,7 +15,7 @@ export default function PrivacyPage({ content, config }: NativeRouteProps) {
       <div className="sv-page sv-doc">
         <header className="sv-doc-head">
           <h1 className="sv-doc-title">{content.h1}</h1>
-          {content.heroText ? <p className="sv-doc-lead">{content.heroText}</p> : null}
+          {content.heroText ? <p className="sv-doc-lead">{renderCopy(content.heroText)}</p> : null}
         </header>
         <div className="sv-doc-grid">
           <nav className="sv-doc-toc" aria-label={content.h1}>
@@ -49,4 +49,22 @@ export default function PrivacyPage({ content, config }: NativeRouteProps) {
       </div>
     </SiteChrome>
   );
+}
+
+
+function renderCopy(value: string) {
+  const text = String(value ?? "");
+  const chunks = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g);
+  return chunks.map((chunk, index) => {
+    const bold = /^\*\*([^*]+)\*\*$/.exec(chunk);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(chunk);
+    if (!link) return chunk;
+    const label = link[1];
+    const href = link[2];
+    if (href.startsWith("https://")) {
+      return <a key={index} href={href} data-prose-link="" rel="nofollow noopener" target="_blank">{label}</a>;
+    }
+    return <a key={index} href={href} data-prose-link="">{label}</a>;
+  });
 }

@@ -14,7 +14,7 @@ export default function HomePage({ content, config }: NativeRouteProps) {
       <div className="sv-page">
         <h1 className="sv-hero-title">{content.h1}</h1>
         <Converter t={t} language={config.language} />
-        <p className="sv-short-answer">{content.heroText}</p>
+        <p className="sv-short-answer">{renderCopy(content.heroText)}</p>
 
         {(content.sections ?? []).map((section) => (
           <section key={section.id} id={section.id} className="sv-section">
@@ -32,4 +32,22 @@ export default function HomePage({ content, config }: NativeRouteProps) {
       </div>
     </SiteChrome>
   );
+}
+
+
+function renderCopy(value: string) {
+  const text = String(value ?? "");
+  const chunks = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g);
+  return chunks.map((chunk, index) => {
+    const bold = /^\*\*([^*]+)\*\*$/.exec(chunk);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(chunk);
+    if (!link) return chunk;
+    const label = link[1];
+    const href = link[2];
+    if (href.startsWith("https://")) {
+      return <a key={index} href={href} data-prose-link="" rel="nofollow noopener" target="_blank">{label}</a>;
+    }
+    return <a key={index} href={href} data-prose-link="">{label}</a>;
+  });
 }
