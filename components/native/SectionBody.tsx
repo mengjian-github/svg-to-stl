@@ -1,5 +1,5 @@
 import type { PageSection } from "@/lib/content";
-import { VideoEmbed } from "./VideoEmbed";
+import { VideoEmbed } from "@/components/VideoEmbed";
 
 // One section's body: paragraph, list, steps, table, image, video — rendered
 // in the order the content file gives them, never re-ordered by id.
