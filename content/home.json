@@ -40,6 +40,29 @@
       ]
     },
     {
+      "id": "gear-verification",
+      "title": "Run the gear sample once and check it for real",
+      "body": "Before you trust the converter with your own drawing, run the built-in gear sample once and check its numbers against what a slicer reports. The sample is a twelve-tooth gear with a centre opening, drawn on a 200-unit square canvas. Load it with the sample action, then set these values: width 60 mm, extrusion 3 mm, curve detail Standard (128). Everything below is what this exact run produces.",
+      "steps": [
+        {
+          "title": "Load the sample and set the real parameters",
+          "body": "Choose the sample action so the gear outline fills the workspace, then set the finished width to 60 mm, the extrusion height to 3 mm, and leave curve detail on Standard (128). The width box drives everything: because proportions stay locked, the gear reads 60 mm across both horizontal dimensions and 3 mm thick, matching the flat silhouette it was drawn from."
+        },
+        {
+          "title": "Read the result numbers you should see",
+          "body": "The result readout reports dimensions of 60 × 60 × 3 mm, a volume of about 6,503 mm³, and 752 triangles. The hole line shows the centre opening kept open — 1 hole — and the edge check reads closed ✓, meaning the mesh is watertight. The gear's centre hole is drawn 48 units wide on a 180-unit outer diameter, so at 60 mm across it imports as a 16 mm opening; the mesh preserves it as a true through-hole, not filled paint."
+        },
+        {
+          "title": "Cross-check the values in your slicer",
+          "body": "Download the STL and import it into your slicer. First confirm the units: the file is written in millimetres, so the slicer should list the part at 60 × 60 × 3 mm without a scale prompt. Then check the centre hole runs completely through the thickness — a cut-through view or the slicer's layer preview should show the opening from top to bottom, not a pocket. The slice volume lands near 6,503 mm³ (a few mm³ of difference between slicers is normal), and the triangle count stays in the hundreds, a light mesh that slices fast."
+        },
+        {
+          "title": "Recover from a rejected file",
+          "body": "A file that carries a <script> element or an event attribute is rejected with a message asking you to remove the script and export plain geometry; one that links an external image or resource is refused because nothing may be fetched. Both are fixed the same way: open the source in your vector editor, delete the script or flatten and embed the referenced shapes locally, then re-export a plain SVG and convert again. If the message says the file is not readable SVG, re-export valid SVG from your editor rather than renaming another file format."
+        }
+      ]
+    },
+    {
       "id": "examples",
       "title": "Logo and keychain workflows",
       "body": "Two common jobs need different checks: a logo badge depends on clean negative space, while a keyring depends on a ring opening that still fits its hardware. Use these starting settings as practical examples, then adjust them for your own drawing and printer.",
