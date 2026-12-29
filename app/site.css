@@ -45,7 +45,7 @@ svg, img { max-width: 100%; }
 .sv-skip:focus { left: 0; }
 
 .sv-header {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
   background: var(--background);
   position: sticky;
   top: 0;
@@ -280,7 +280,7 @@ svg, img { max-width: 100%; }
 
 .sv-drop {
   position: relative;
-  border: 2px dashed var(--secondary);
+  border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--secondary));
   border-radius: var(--radius);
   background: var(--surface-2);
   padding: 22px 18px;
@@ -295,8 +295,26 @@ svg, img { max-width: 100%; }
 }
 .sv-drop:hover, .sv-drop:focus-visible { border-color: var(--accent); outline: none; }
 .sv-drop.is-drag { border-color: var(--accent); background: #24406e; }
-.sv-drop svg { width: 34px; height: 34px; stroke: var(--secondary); }
-.sv-drop-hint { color: var(--muted); font-size: 15px; }
+.sv-drop svg { width: 34px; height: 34px; stroke: var(--accent); }
+.sv-drop-hint { color: var(--text); font-size: 16px; font-weight: 600; }
+.sv-button-secondary { cursor: pointer; }
+
+.sv-footer { border-top: 0; }
+
+/* Findings 5: no hairlines — separate with space and tone, not rules. */
+main .ss-faq { border-block-start: 0; }
+main details.ss-faq-item, main .ss-faq details:not([class]) { border: 0; }
+.sv-mobile-link { border-bottom: 0; }
+
+/* Finding 4: a short closing section ending on the tool's own verb. */
+.sv-closing {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  text-align: center;
+}
+.sv-closing h2 { margin: 0 0 8px; }
+.sv-closing p { margin: 0 auto; max-width: 60ch; }
 .sv-file-chip {
   display: flex;
   align-items: center;
@@ -465,3 +483,22 @@ svg, img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Progressive disclosure for depth sections on home: tone and space, not hairlines. */
+.sv-fold {
+  margin-top: var(--space-section, 40px);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 0 28px;
+}
+.sv-fold-summary {
+  cursor: pointer;
+  padding: 22px 0;
+  list-style: none;
+}
+.sv-fold-summary::-webkit-details-marker { display: none; }
+.sv-fold-summary h2 { margin: 0; font-size: 24px; display: inline; }
+.sv-fold-summary::after { content: "+"; float: right; font-size: 24px; line-height: 1.2; color: var(--accent); }
+.sv-fold[open] .sv-fold-summary::after { content: "−"; }
+.sv-fold[open] .sv-fold-summary { margin-bottom: 8px; }
+.sv-fold > :not(summary) { margin-left: 0; margin-right: 0; }

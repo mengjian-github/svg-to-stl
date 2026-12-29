@@ -873,6 +873,8 @@
   "footerNote": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples. Your files are converted in your own browser and never uploaded.",
   "analyticsTags": {
     "ga4": "G-WTJX4DPRJ0",
+    "clarity": "100ea34s5jk",
+    "gtm": "GTM-5NX2DLC3",
     "plausible": {
       "src": "https://plausible.shipsolo.io/js/script.js",
       "domain": "svg-to-stl.com"
