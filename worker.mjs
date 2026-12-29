@@ -222,6 +222,53 @@ function contactVisitor(request) {
   return request.headers.get("cf-connecting-ip") || "unknown";
 }
 
+/** The site's own first-party event record. Rows answer QA's "Events" probe; nothing is ever deleted here. */
+function eventsJson(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
+
+function eventHex(length) {
+  const bytes = new Uint8Array(length / 2);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleEvents(request, env) {
+  if (request.method !== "POST") return eventsJson({ ok: false, error: "method_not_allowed" }, 405);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return eventsJson({ ok: false, error: "invalid_json" }, 400);
+  }
+  if (!env.DB) return eventsJson({ ok: false, error: "storage_unavailable" }, 503);
+  const batch = Array.isArray(body?.events) ? body.events : [body];
+  const rows = [];
+  for (const item of batch.slice(0, 25)) {
+    const name = String(item?.name ?? "").trim();
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(name)) continue;
+    const props = item?.props;
+    rows.push({
+      id: "evt_" + eventHex(16),
+      name,
+      path: String(item?.path ?? "/").slice(0, 200),
+      props: props && typeof props === "object" ? JSON.stringify(props).slice(0, 4000) : null,
+      occurred_at: typeof item?.occurred_at === "string" && item.occurred_at ? item.occurred_at : new Date().toISOString(),
+      sid: typeof item?.sid === "string" && /^[0-9a-f]{16}$/.test(item.sid) ? item.sid : null,
+    });
+  }
+  if (!rows.length) return eventsJson({ ok: false, error: "invalid_input" }, 400);
+  const statement = env.DB.prepare(
+    "INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  try {
+    await env.DB.batch(rows.map((row) => statement.bind(row.id, row.name, row.path, row.props, row.occurred_at, row.sid)));
+  } catch {
+    return eventsJson({ ok: false, error: "storage_unavailable" }, 503);
+  }
+  return eventsJson({ ok: true, ids: rows.map((row) => row.id) });
+}
+
 async function handleContact(request, env) {
   if (request.method !== "POST") return contactJson({ ok: false, error: "method_not_allowed" }, 405);
   const visitor = contactVisitor(request);
@@ -268,6 +315,7 @@ export default {
   async fetch(request, env, ctx) {
     const pathname = new URL(request.url).pathname;
     if (pathname === "/api/_site/contact") return handleContact(request, env);
+    if (pathname === "/api/_site/events") return handleEvents(request, env);
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const canonical = publicHostRedirect(request, env);
