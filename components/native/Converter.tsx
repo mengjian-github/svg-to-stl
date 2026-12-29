@@ -182,6 +182,27 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     if (inputRef.current) inputRef.current.value = "";
   }, []);
 
+  // First screen shows a real result: compute the sample gear with the visible
+  // defaults (20 mm width, 2 mm extrusion) on load. The drop zone stays as the
+  // obvious place for the visitor's own file.
+  const bootedRef = useRef(false);
+  useEffect(() => {
+    if (bootedRef.current) return;
+    bootedRef.current = true;
+    const text = gearSampleSvg();
+    setDownloadName("sample-gear.stl");
+    try {
+      const outcome = convertSvg(text, { widthMm: 20, extrusionMm: 2, curveDetail: 128 });
+      if (outcome.ok) {
+        setFileText(text);
+        setResult(outcome.result);
+        setPhase("success");
+      }
+    } catch {
+      // leave the empty state; the visitor uploads their own file
+    }
+  }, []);
+
   // The result lands where the visitor is already looking.
   useEffect(() => {
     if (phase === "success" && resultRef.current) {
