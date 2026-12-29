@@ -306,6 +306,10 @@ function parsePathData(d: string, detail: number): number[][] {
         );
         break;
       case "Z":
+        // Closepath takes no implicit repeats or numeric arguments.
+        if (i < tokens.length && !/^[a-z]$/i.test(tokens[i])) {
+          throw new Fail("malformed", "Invalid coordinates after a closed SVG path.");
+        }
         if (cur.length >= 6) {
           if (Math.abs(cur[0] - cx) > 1e-9 || Math.abs(cur[1] - cy) > 1e-9) cur.push(cur[0], cur[1]);
           subs.push(cur);
@@ -363,11 +367,11 @@ function scanDocument(root: Element, out: RawShape[], detail = 128) {
         throw new Fail("external_ref", "The SVG references an external resource. Embed or flatten the needed shapes locally, remove the link, then try again.");
       }
     }
+    const tm = mul(m, parseTransform(el.getAttribute("transform") || ""));
     if (tag === "image" || tag === "foreignObject" || tag === "text") {
       // Not extrudable geometry: skip silently unless the document has
       // nothing else, in which case no_outline is reported below.
     } else {
-      const tm = mul(m, parseTransform(el.getAttribute("transform") || ""));
       const push = (local: number[]) => {
         const pts: number[] = [];
         for (let i = 0; i + 1 < local.length; i += 2) {
@@ -397,9 +401,44 @@ function scanDocument(root: Element, out: RawShape[], detail = 128) {
         for (const sub of parsePathData(el.getAttribute("d") || "", detail)) push(sub);
       }
     }
-    for (const child of Array.from(el.children)) walk(child as Element, m);
+    for (const child of Array.from(el.children)) walk(child as Element, tm);
   };
   walk(root, IDENT);
+}
+
+// Use only the converter's numeric, transformed contours, never imported markup.
+export function previewOutline(text: string, detail: number): string | null {
+  try {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    if (doc.querySelector("parsererror") || doc.documentElement.localName !== "svg") return null;
+    const shapes: RawShape[] = [];
+    scanDocument(doc.documentElement, shapes, Math.max(16, Math.min(512, Math.round(detail || 128))));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, count = 0;
+    for (const { pts } of shapes) {
+      count += pts.length / 2;
+      if (count > MAX_POINTS) return null;
+      for (let i = 0; i < pts.length; i += 2) {
+        x0 = Math.min(x0, pts[i]);
+        y0 = Math.min(y0, pts[i + 1]);
+        x1 = Math.max(x1, pts[i]);
+        y1 = Math.max(y1, pts[i + 1]);
+      }
+    }
+    const w = x1 - x0, h = y1 - y0;
+    if (!(w > 0 && h > 0 && Number.isFinite(w + h))) return null;
+    const size = Math.max(w, h);
+    return shapes.map(({ pts }) => {
+      const xy = pts.map((n, i) => {
+        const origin = i % 2 ? y0 : x0;
+        const span = i % 2 ? h : w;
+        return 100 + 176 * ((n - origin - span / 2) / size);
+      });
+      return "M" + xy.join(" ") + "Z";
+    }).join(" ") || null;
+  } catch {
+    // The conversion action reports validation errors in the visitor's language.
+    return null;
+  }
 }
 
 function pointInPoly(pts: number[], x: number, y: number): boolean {

@@ -34,7 +34,15 @@ export function SiteHeader({ config, currentPath }: HeaderProps) {
     active === href || (href !== "/" && active.startsWith(href));
 
   return (
-    <header className="sv-header">
+    <header
+      className="sv-header"
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape") return;
+        event.preventDefault();
+        setOpen(false);
+        event.currentTarget.querySelector<HTMLButtonElement>(".sv-menu-button")?.focus({ preventScroll: true });
+      }}
+    >
       <div className="sv-header-inner">
         <Link href="/" className="sv-brand" aria-label={config.brandName}>
           {config.brandLogo ? (
@@ -61,7 +69,7 @@ export function SiteHeader({ config, currentPath }: HeaderProps) {
           ))}
         </nav>
         <div className="sv-header-end">
-          <Link href="/#tool" className="sv-button sv-header-cta">
+          <Link href="/#converter" className="sv-button sv-header-cta">
             {t.convertCta}
           </Link>
           <button
@@ -88,7 +96,7 @@ export function SiteHeader({ config, currentPath }: HeaderProps) {
               {l.label}
             </Link>
           ))}
-          <Link href="/#tool" className="sv-mobile-link sv-mobile-cta" onClick={() => setOpen(false)}>
+          <Link href="/#converter" className="sv-mobile-link sv-mobile-cta" onClick={() => setOpen(false)}>
             {t.convertCta}
           </Link>
         </div>

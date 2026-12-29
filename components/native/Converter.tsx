@@ -3,8 +3,8 @@
 // The converter tool. File text is parsed as inert data by lib/svg-stl.ts —
 // nothing leaves the browser and nothing in the file is ever executed.
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { convertSvg, type ConversionError, type StlResult } from "@/lib/svg-stl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { convertSvg, previewOutline, type ConversionError, type StlResult } from "@/lib/svg-stl";
 import type { UiStrings } from "@/lib/ui-strings";
 import { formatNumber } from "@/lib/ui-strings";
 
@@ -53,6 +53,9 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   const [isDrag, setIsDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  // Reading a new file and drawing a model finish on different ticks.
+  const readId = useRef(0);
+  const modelId = useRef(0);
   const viewRef = useRef({ yaw: 0.7, pitch: -0.45, zoom: 1 });
 
   const errorFor = useCallback(
@@ -75,23 +78,45 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     [t],
   );
 
+  function invalidateGeometry() {
+    modelId.current += 1;
+    setResult(null);
+    if (fileText) {
+      setPhase("ready");
+      setErrorText(null);
+    }
+  }
+
   const acceptFile = useCallback(
     async (file: File) => {
+      const read = ++readId.current;
+      modelId.current += 1;
       setErrorText(null);
       setResult(null);
-      setPhase("ready");
+      setFileName(null);
+      setFileText(null);
+      setPhase("empty");
       if (file.size > MAX_FILE_BYTES) {
         setErrorText(t.fileTooLarge);
-        setFileName(file.name);
+        setPhase("validation_error");
         return;
       }
       let text: string;
       try {
         text = await file.text();
       } catch {
+        if (read !== readId.current) return;
         setErrorText(t.errorUnknown);
+        setPhase("runtime_error");
         return;
       }
+      if (read !== readId.current) return;
+      if (!text.trim()) {
+        setErrorText(t.errorMalformed);
+        setPhase("validation_error");
+        return;
+      }
+      setPhase("ready");
       setFileName(file.name);
       setFileText(text);
       setDownloadName(`${file.name.replace(/\.[^.]*$/, "")}.stl`);
@@ -100,6 +125,8 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   );
 
   const loadSample = useCallback(() => {
+    readId.current += 1;
+    modelId.current += 1;
     setErrorText(null);
     setResult(null);
     setPhase("ready");
@@ -109,10 +136,13 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   }, []);
 
   const convert = useCallback(() => {
-    if (!fileText) return;
+    if (!fileText || phase === "processing") return;
+    const model = ++modelId.current;
+    setResult(null);
     setErrorText(null);
     setPhase("processing");
     const run = () => {
+      if (model !== modelId.current) return;
       try {
         const width = Number(widthMm);
         const extrusion = Number(extrusionMm);
@@ -136,9 +166,11 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     };
     // One frame so the processing state paints before the (fast, local) work.
     requestAnimationFrame(() => setTimeout(run, 0));
-  }, [curveDetail, errorFor, extrusionMm, fileText, t, widthMm]);
+  }, [curveDetail, errorFor, extrusionMm, fileText, phase, t, widthMm]);
 
   const reset = useCallback(() => {
+    readId.current += 1;
+    modelId.current += 1;
     setPhase("empty");
     setFileName(null);
     setFileText(null);
@@ -225,7 +257,10 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   const label = notReady ? t.startNotReady : phase === "processing" ? t.startWorking : t.startReady;
   const hasError = phase === "validation_error" || phase === "runtime_error";
 
-  const silhouettePath = fileText && !hasError ? silhouetteSvgPath(fileText) : null;
+  const silhouettePath = useMemo(
+    () => (fileText && !hasError ? previewOutline(fileText, Number(curveDetail)) : null),
+    [fileText, hasError, curveDetail],
+  );
 
   return (
     <section
@@ -285,6 +320,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
           aria-label={t.chooseFile}
           onChange={(ev) => {
             const file = ev.target.files?.[0];
+            ev.currentTarget.value = "";
             if (file) void acceptFile(file);
           }}
         />
@@ -311,7 +347,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
               max="500"
               step="0.5"
               value={widthMm}
-              onChange={(ev) => setWidthMm(ev.target.value)}
+              onChange={(ev) => { invalidateGeometry(); setWidthMm(ev.target.value); }}
             />
           </div>
           <div className="sv-field">
@@ -325,7 +361,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
               max="200"
               step="0.5"
               value={extrusionMm}
-              onChange={(ev) => setExtrusionMm(ev.target.value)}
+              onChange={(ev) => { invalidateGeometry(); setExtrusionMm(ev.target.value); }}
             />
           </div>
           <div className="sv-field">
@@ -334,7 +370,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
               id="curve-detail"
               data-tool-input="curve-detail"
               value={curveDetail}
-              onChange={(ev) => setCurveDetail(ev.target.value)}
+              onChange={(ev) => { invalidateGeometry(); setCurveDetail(ev.target.value); }}
             >
               <option value="64">{t.curveCoarse}</option>
               <option value="128">{t.curveStandard}</option>
@@ -484,55 +520,5 @@ function renderFaces(canvas: HTMLCanvasElement, result: StlResult, yaw: number, 
     ctx.strokeStyle = "rgba(12,29,58,0.35)";
     ctx.lineWidth = 0.5;
     ctx.stroke();
-  }
-}
-
-/** A tiny inert silhouette preview: first closed subpaths of the source SVG,
- *  drawn in a 200×200 box. Geometry only — no DOM, no execution. */
-function silhouetteSvgPath(svgText: string): string | null {
-  try {
-    const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
-    const svg = doc.documentElement;
-    if (!svg || doc.querySelector("parsererror")) return null;
-    const vb = (svg.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
-    if (vb.length !== 4 || vb.some((v) => !Number.isFinite(v))) return null;
-    const shapes = svg.querySelectorAll("path,rect,circle,ellipse,polygon");
-    if (!shapes.length) return null;
-    const sx = 200 / vb[2];
-    const sy = 200 / vb[3];
-    const s = Math.min(sx, sy);
-    const ox = (200 - vb[2] * s) / 2 - vb[0] * s;
-    const oy = (200 - vb[3] * s) / 2 - vb[1] * s;
-    const parts: string[] = [];
-    shapes.forEach((el) => {
-      const tag = el.tagName.toLowerCase();
-      if (tag === "rect") {
-        const x = Number(el.getAttribute("x") ?? 0) * s + ox;
-        const y = Number(el.getAttribute("y") ?? 0) * s + oy;
-        const rw = Number(el.getAttribute("width") ?? 0) * s;
-        const rh = Number(el.getAttribute("height") ?? 0) * s;
-        if (rw > 0 && rh > 0) parts.push(`M ${x} ${y} h ${rw} v ${rh} h ${-rw} Z`);
-      } else if (tag === "circle" || tag === "ellipse") {
-        const cxE = Number(el.getAttribute("cx") ?? 0) * s + ox;
-        const cyE = Number(el.getAttribute("cy") ?? 0) * s + oy;
-        const rx = (tag === "circle" ? Number(el.getAttribute("r") ?? 0) : Number(el.getAttribute("rx") ?? 0)) * s;
-        const ry = (tag === "circle" ? rx : Number(el.getAttribute("ry") ?? 0)) * s;
-        if (rx > 0 && ry > 0)
-          parts.push(`M ${cxE - rx} ${cyE} A ${rx} ${ry} 0 1 0 ${cxE + rx} ${cyE} A ${rx} ${ry} 0 1 0 ${cxE - rx} ${cyE} Z`);
-      } else if (tag === "polygon") {
-        const nums = (el.getAttribute("points") ?? "").match(/-?[\d.]+/g)?.map(Number) ?? [];
-        if (nums.length >= 6) {
-          const pts: string[] = [];
-          for (let i = 0; i + 1 < nums.length; i += 2) pts.push(`${nums[i] * s + ox} ${nums[i + 1] * s + oy}`);
-          parts.push(`M ${pts.join(" L ")} Z`);
-        }
-      } else if (tag === "path") {
-        const d = el.getAttribute("d");
-        if (d) parts.push(`M ${d.replace(/^\s*m/i, "m")}`);
-      }
-    });
-    return parts.join(" ") || null;
-  } catch {
-    return null;
   }
 }

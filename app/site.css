@@ -502,3 +502,41 @@ main details.ss-faq-item, main .ss-faq details:not([class]) { border: 0; }
 .sv-fold[open] .sv-fold-summary::after { content: "−"; }
 .sv-fold[open] .sv-fold-summary { margin-bottom: 8px; }
 .sv-fold > :not(summary) { margin-left: 0; margin-right: 0; }
+
+
+/* Let the upload panel set the available width, including beside a preview. */
+main > .sv-page:has(> .sv-tool) { width: 100%; }
+.sv-tool-col { container: sv-controls / inline-size; }
+.sv-tool-col .sv-fields {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+}
+.sv-field :is(input, select) { min-width: 0; width: 100%; }
+@container sv-controls (min-width: 360px) {
+  .sv-tool-col .sv-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sv-fields .sv-field:last-child { grid-column: 1 / -1; }
+}
+@container sv-controls (min-width: 580px) {
+  .sv-tool-col .sv-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sv-fields .sv-field:last-child { grid-column: auto; }
+}
+.sv-tool .sv-silhouette { height: clamp(140px, 23vh, 218px); }
+.sv-result {
+  container: sv-result / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container sv-result (max-width: 540px) {
+  .sv-result .sv-readout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    overflow-wrap: anywhere;
+  }
+}
+.sv-tool + .sv-short-answer { margin-block: 20px 0; max-width: 80ch; }
+@media (max-width: 720px) {
+  .sv-header .sv-header-cta { display: none; }
+  .sv-header-inner { padding-inline: 16px; }
+  .sv-mobile-menu { padding-inline: 16px; }
+  main > .sv-page { padding-inline: 0; }
+  .sv-page .sv-hero-title { margin-block: 20px 16px; font-size: clamp(25px, 7.5vw, 32px); }
+}

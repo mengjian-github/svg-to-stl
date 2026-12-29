@@ -34,7 +34,7 @@ export default function TermsPage({ content, config }: NativeRouteProps) {
             </div>
           ) : null}
           <p className="sv-doc-back">
-            <a href="/#tool" className="quiet-link">
+            <a href="/#converter" className="quiet-link">
               {t.convertCta}
             </a>
           </p>
