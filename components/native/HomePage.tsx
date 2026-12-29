@@ -6,9 +6,19 @@ import Converter from "./Converter";
 import { SectionBody } from "./SectionBody";
 
 // / — the tool is the first screen: one compact headline line, then the
-// converter. The short answer and the long copy follow in approved order.
+// converter. Decision sections follow open; deep-dive sections stay on the
+// page as expandable folds so the home reads in about five screens, and the
+// page closes on one short way back to the tool after the FAQ.
 export default function HomePage({ content, config }: NativeRouteProps) {
   const t = uiStringsFor(config.language);
+  const sections = content.sections ?? [];
+  const byId = (id: string) => sections.find((section) => section.id === id);
+  const openSections = [byId("tool"), byId("examples")].filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const foldSections = ["how-it-works", "svg-preparation", "checks-and-errors", "privacy-and-scope"]
+    .map(byId)
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const closingSection = byId("start-converting") ?? sections[sections.length - 1];
+
   return (
     <SiteChrome config={config}>
       <div className="sv-page">
@@ -16,11 +26,22 @@ export default function HomePage({ content, config }: NativeRouteProps) {
         <Converter t={t} language={config.language} />
         <p className="sv-short-answer">{renderCopy(content.heroText)}</p>
 
-        {(content.sections ?? []).map((section) => (
+        {openSections.map((section) => (
           <section key={section.id} id={section.id} className="sv-section">
             <h2>{section.title}</h2>
             <SectionBody section={section} />
           </section>
+        ))}
+
+        {foldSections.map((section) => (
+          <details key={section.id} id={section.id} className="sv-fold">
+            <summary className="sv-fold-summary">
+              <h2>{section.title}</h2>
+            </summary>
+            <div className="sv-fold-body">
+              <SectionBody section={section} />
+            </div>
+          </details>
         ))}
 
         {content.faq?.length ? (
@@ -29,7 +50,15 @@ export default function HomePage({ content, config }: NativeRouteProps) {
             <Faq items={content.faq.map((item) => ({ question: item.question, answer: item.answer }))} />
           </section>
         ) : null}
+
       </div>
+
+      {closingSection ? (
+        <section id={closingSection.id} className="sv-page sv-section sv-closing">
+          <h2>{closingSection.title}</h2>
+          <SectionBody section={closingSection} />
+        </section>
+      ) : null}
     </SiteChrome>
   );
 }

@@ -173,7 +173,7 @@
     {
       "id": "start-converting",
       "title": "Turn your SVG into a printable STL",
-      "body": "[Convert my SVG](/) to check the millimetre dimensions and download the model."
+      "body": "[Convert my SVG](#converter) to check the millimetre dimensions and download the model."
     }
   ],
   "faq": [

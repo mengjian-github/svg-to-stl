@@ -32,12 +32,12 @@ export default function ContactPage({ content, config }: NativeRouteProps) {
             ))}
           </div>
         ) : null}
-        <p className="sv-doc-back">
-          <a href="/#tool" className="quiet-link">
-            {t.convertCta}
-          </a>
-        </p>
       </div>
+      <p className="sv-page sv-doc-back">
+        <a href="/#converter" className="quiet-link">
+          {t.convertCta}
+        </a>
+      </p>
     </SiteChrome>
   );
 }
