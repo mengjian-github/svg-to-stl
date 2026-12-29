@@ -311,11 +311,636 @@ async function handleContact(request, env) {
   return contactJson({ ok: true, id }, 200);
 }
 
+// ---------------------------------------------------------------------------
+// Shipsite platform modules (read-only kit, rewritten on build): broker sign-in
+// and the owner-relay Stripe receiver. Mounted at the top of fetch before any
+// fallback; they answer null for routes they do not own (or when unbound).
+// ---------------------------------------------------------------------------
+import { handleShipsiteAuth } from "./lib/shipsite-auth.mjs";
+import { handleShipsiteRelay, verifyRelaySignature } from "./lib/shipsite-relay.mjs";
+
+export { fulfillStripeEvent, buildCheckoutSessionParams, resolveCheckoutSpec };
+
+const AUTH_JSON_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+
+function authJson(body, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...AUTH_JSON_HEADERS } });
+}
+
+function wantsBrowserNavigation(request) {
+  const mode = (request.headers.get("sec-fetch-mode") || "").toLowerCase();
+  if (mode === "navigate" || mode === "nested-navigate") return true;
+  if (mode === "cors") return false;
+  const accept = (request.headers.get("accept") || "").toLowerCase();
+  return accept.includes("text/html");
+}
+
+function readCookie(request, name) {
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const at = part.indexOf("=");
+    if (at <= 0) continue;
+    if (part.slice(0, at).trim() === name) {
+      try { return decodeURIComponent(part.slice(at + 1).trim()); } catch { return part.slice(at + 1).trim(); }
+    }
+  }
+  return "";
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// ---------------------------------------------------------------------------
+// Fallback session routes. They run ONLY when handleShipsiteAuth returned null
+// (broker pair unbound). They read the standard shipsite_sessions table the
+// auth module writes, so sessions issued by either mode stay valid.
+// ---------------------------------------------------------------------------
+async function sessionRowFor(request, env) {
+  const token = readCookie(request, "shipsite_session");
+  if (!env.DB || !token) return null;
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "SELECT id, user_sub, user_email, expires_at FROM shipsite_sessions WHERE token_hash=? LIMIT 1",
+    ).bind(await sha256Hex(token)).first();
+  } catch {
+    return null;
+  }
+  if (!row) return null;
+  const raw = row.expires_at;
+  let expMs = typeof raw === "number" ? raw : Date.parse(String(raw || ""));
+  if (typeof raw === "number" && expMs < 1e12) expMs *= 1000;
+  if (!Number.isFinite(expMs) || expMs <= Date.now()) return null;
+  return row;
+}
+
+async function planForSessionRow(env, row) {
+  const now = Date.now();
+  const email = String(row.user_email || "").toLowerCase();
+  const sub = String(row.user_sub || "");
+  if (env.DB && (sub || email)) {
+    try {
+      const conditions = [];
+      const binds = [];
+      if (sub) { conditions.push("user_id=? OR user_sub=?"); binds.push(`usr_${sub}`, sub); }
+      if (email) { conditions.push("buyer_email=?"); binds.push(email); }
+      const found = await env.DB.prepare(
+        `SELECT tier FROM orders WHERE status='paid' AND (currency IS NULL OR lower(currency)='usd')
+         AND (amount_paid_usd IS NULL OR amount_paid_usd > 0)
+         AND (current_period_end IS NULL OR current_period_end > ?)
+         AND (${conditions.join(" OR ")}) ORDER BY current_period_end DESC LIMIT 1`,
+      ).bind(now, ...binds).first();
+      if (found?.tier && found.tier !== "free") return { plan: String(found.tier), subscription: true };
+    } catch { /* orders table not created yet */ }
+    try {
+      const found = await env.DB.prepare(
+        "SELECT tier FROM shipsite_plans WHERE status='active' AND (client_ref=? OR client_ref=?) ORDER BY current_period_end DESC LIMIT 1",
+      ).bind(String(row.id || ""), sub).first();
+      if (found?.tier && found.tier !== "free") return { plan: String(found.tier), subscription: true };
+    } catch { /* shipsite_plans optional */ }
+  }
+  return { plan: "free", subscription: false };
+}
+
+async function fallbackAuthMe(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return authJson({ error: "method_not_allowed" }, 405);
+  }
+  const row = await sessionRowFor(request, env);
+  if (!row) return authJson({ signedIn: false }, 401);
+  let name = null;
+  let picture = null;
+  for (const table of ["shipsite_auth_identities", "shipsite_bridge_identities"]) {
+    try {
+      const identity = await env.DB.prepare(`SELECT name, picture FROM ${table} WHERE user_sub=? LIMIT 1`)
+        .bind(String(row.user_sub || "")).first();
+      if (identity) { name = identity.name || null; picture = identity.picture || null; break; }
+    } catch { /* identity table optional */ }
+  }
+  const { plan, subscription } = await planForSessionRow(env, row);
+  return authJson({
+    signedIn: true,
+    user: { email: row.user_email || "", name, picture },
+    plan,
+    subscription,
+  }, 200);
+}
+
+async function fallbackAuthLogout(request, env) {
+  if (request.method !== "GET" && request.method !== "POST") {
+    return authJson({ error: "method_not_allowed" }, 405);
+  }
+  const token = readCookie(request, "shipsite_session");
+  if (env.DB && token) {
+    try {
+      await env.DB.prepare("DELETE FROM shipsite_sessions WHERE token_hash=?")
+        .bind(await sha256Hex(token)).run();
+    } catch { /* best-effort session cleanup */ }
+  }
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+  const headers = new Headers({ "Cache-Control": "no-store", Pragma: "no-cache" });
+  headers.append("Set-Cookie", `shipsite_session=; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=0`);
+  headers.append("Set-Cookie", `shipsite_session_hint=; Path=/; SameSite=Lax${secure}; Max-Age=0`);
+  if (wantsBrowserNavigation(request)) {
+    headers.set("Location", new URL(request.url).origin + "/");
+    return new Response(null, { status: 303, headers });
+  }
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+}
+
+function authConfigResponse() {
+  return authJson({ sign_in_ready: false, unified_broker: true }, 200);
+}
+
+// Without a configured provider sign-in is honestly unavailable: browser
+// navigation redirects home (never a dead OAuth link or a fabricated session),
+// and programmatic/fetch calls receive 409 JSON.
+function signInUnavailable(request) {
+  if (!wantsBrowserNavigation(request)) return authJson({ error: "google_auth_not_configured" }, 409);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: new URL(request.url).origin + "/?sign_in=google_auth_not_configured",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Stripe fulfillment shared by /api/pay/webhook (verifies STRIPE_WEBHOOK_SECRET
+// itself) and /api/pay/relay (verified by handleShipsiteRelay before calling).
+// fulfillStripeEvent receives an ALREADY VERIFIED Stripe event: it never checks
+// Stripe-Signature or OWNER_RELAY_SECRET. Returns {received:true} only after the
+// DB batch commits; throws on database failure so callers answer 5xx.
+// ---------------------------------------------------------------------------
+const fulfillmentReady = new WeakMap();
+
+const ORDER_COLS = `(id, user_id, user_sub, buyer_email, customer_id, tier, tier_id, price_id, currency, amount_cents,
+  amount_paid_usd, stripe_session_id, payment_intent_id, subscription_id, invoice_id, livemode, status, paid_at,
+  current_period_end, refunded_at, refund_id, project_id, created_at, updated_at)`;
+
+async function ensureFulfillmentTables(db) {
+  if (!db) throw new Error("fulfillment_db_missing");
+  let pending = fulfillmentReady.get(db);
+  if (!pending) {
+    pending = db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        user_sub TEXT,
+        buyer_email TEXT,
+        customer_id TEXT,
+        tier TEXT,
+        tier_id TEXT,
+        price_id TEXT,
+        currency TEXT,
+        amount_cents INTEGER,
+        amount_paid_usd REAL,
+        stripe_session_id TEXT,
+        payment_intent_id TEXT,
+        subscription_id TEXT,
+        invoice_id TEXT,
+        livemode INTEGER,
+        status TEXT NOT NULL DEFAULT 'pending',
+        paid_at INTEGER,
+        current_period_end INTEGER,
+        refunded_at INTEGER,
+        refund_id TEXT,
+        project_id TEXT,
+        created_at INTEGER,
+        updated_at INTEGER
+      )`),
+      db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_stripe_session ON orders(stripe_session_id)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_orders_payment_intent ON orders(payment_intent_id)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_orders_subscription ON orders(subscription_id)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)"),
+      // Layout read by lib/shipsite-auth.mjs accountTier (byOrder branch).
+      db.prepare(`CREATE TABLE IF NOT EXISTS plans (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        order_id TEXT NOT NULL UNIQUE,
+        tier TEXT NOT NULL,
+        tier_id TEXT NOT NULL,
+        expires_at INTEGER,
+        source TEXT NOT NULL,
+        status TEXT,
+        updated_at INTEGER
+      )`),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_plans_user ON plans(user_id)"),
+      db.prepare(`CREATE TABLE IF NOT EXISTS shipsite_payment_events (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        processed_at_ms INTEGER NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS payment_refunds (
+        refund_id TEXT PRIMARY KEY,
+        order_id TEXT,
+        payment_intent_id TEXT,
+        amount INTEGER,
+        currency TEXT,
+        status TEXT,
+        created_at INTEGER
+      )`),
+    ]).then(() => undefined, (error) => { fulfillmentReady.delete(db); throw error; });
+    fulfillmentReady.set(db, pending);
+  }
+  return pending;
+}
+
+function nonEmptyString(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function metaOf(obj) {
+  const m = obj && obj.metadata;
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+}
+
+function projectTagMatches(obj, projectId) {
+  const tagged = metaOf(obj).shipsite_project_id;
+  return tagged == null || tagged === "" || !projectId || String(tagged) === String(projectId);
+}
+
+async function findLocalOrder(db, keys) {
+  const clauses = [
+    ["id", keys.orderId], ["stripe_session_id", keys.sessionId], ["payment_intent_id", keys.paymentIntentId],
+    ["subscription_id", keys.subscriptionId], ["invoice_id", keys.invoiceId],
+  ].filter(([, v]) => v);
+  for (const [col, value] of clauses) {
+    try {
+      const row = await db.prepare(`SELECT * FROM orders WHERE ${col}=? ORDER BY created_at DESC LIMIT 1`).bind(String(value)).first();
+      if (row) return row;
+    } catch { throw new Error("fulfillment_lookup_failed"); }
+  }
+  return null;
+}
+
+function eventDedupeStmt(db, event) {
+  return db.prepare("INSERT OR IGNORE INTO shipsite_payment_events (event_id,event_type,processed_at_ms) VALUES (?,?,?)")
+    .bind(String(event.id || `evt_local_${Date.now()}`), String(event.type || "").slice(0, 120), Date.now());
+}
+
+function sessionPeriodMs(session, subscriptionId, now) {
+  const fromSub = Number(session?.subscription_details?.current_period_end);
+  if (Number.isFinite(fromSub) && fromSub > 0) return Math.round(fromSub * 1000);
+  const interval = metaOf(session).interval || session?.line_items?.data?.[0]?.price?.recurring?.interval;
+  if (subscriptionId || session?.mode === "subscription") {
+    return now + (interval === "year" ? 370 : 32) * 86400000;
+  }
+  return now + 365 * 86400000;
+}
+
+async function fulfillCheckoutSession(event, env, session) {
+  const db = env.DB;
+  const projectId = String(env.SHIPSITE_PROJECT_ID || "");
+  const now = Date.now();
+  const meta = metaOf(session);
+  if (!projectTagMatches(session, projectId)) return { received: true, ignored: true };
+
+  const metaOrderId = nonEmptyString(meta.order_id) || nonEmptyString(meta.shipsite_order_id) || nonEmptyString(session.client_reference_id);
+  const existing = await findLocalOrder(db, { sessionId: session.id, orderId: metaOrderId && !String(metaOrderId).startsWith("cs_") ? metaOrderId : null });
+  const livemode = event.livemode === true ? 1 : 0;
+  const currency = String(session.currency || existing?.currency || "usd").toLowerCase();
+
+  if (session.payment_status !== "paid") {
+    // Unpaid / asynchronous payment still in flight: stays pending, no grant.
+    const orderId = existing?.id || `ord_${(await sha256Hex(session.id)).slice(0, 24)}`;
+    if (!existing || (existing.status !== "paid" && existing.status !== "refunded")) {
+      await db.batch([
+        db.prepare(
+          `INSERT INTO orders (id,user_sub,buyer_email,customer_id,tier,tier_id,currency,amount_cents,stripe_session_id,subscription_id,payment_intent_id,livemode,status,project_id,created_at,updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(id) DO UPDATE SET stripe_session_id=COALESCE(excluded.stripe_session_id,orders.stripe_session_id), updated_at=excluded.updated_at`,
+        ).bind(orderId, nonEmptyString(meta.user_sub), nonEmptyString(session.customer_details?.email) || nonEmptyString(session.customer_email) || existing?.buyer_email || null,
+          nonEmptyString(session.customer), nonEmptyString(meta.shipsite_tier_id) || existing?.tier_id || null, nonEmptyString(meta.shipsite_tier_id) || existing?.tier_id || null,
+          currency, Number.isInteger(session.amount_total) ? session.amount_total : existing?.amount_cents ?? null, session.id,
+          nonEmptyString(session.subscription) || existing?.subscription_id || null, nonEmptyString(session.payment_intent) || existing?.payment_intent_id || null,
+          livemode, "pending", projectId || null, existing?.created_at || now, now),
+        eventDedupeStmt(db, event),
+      ]);
+    }
+    return { received: true, pending: true };
+  }
+
+  if (existing && Number(existing.livemode) !== livemode) return { received: true, ignored: true };
+  if (existing && meta.shipsite_tier_id && existing.tier_id && String(meta.shipsite_tier_id) !== String(existing.tier_id)) {
+    return { received: true, ignored: true };
+  }
+  if (existing && session.currency && existing.currency && currency !== String(existing.currency).toLowerCase()) {
+    return { received: true, ignored: true };
+  }
+  if (existing && existing.amount_cents != null && Number.isInteger(session.amount_total) && session.amount_total !== Number(existing.amount_cents)) {
+    return { received: true, ignored: true };
+  }
+
+  const tierId = nonEmptyString(meta.shipsite_tier_id) || nonEmptyString(existing?.tier_id) || nonEmptyString(meta.tier_id);
+  if (!tierId) return { received: true, ignored: true };
+
+  const subscriptionId = nonEmptyString(session.subscription) || existing?.subscription_id || null;
+  const paymentIntentId = nonEmptyString(session.payment_intent) || existing?.payment_intent_id || null;
+  const amountCents = Number.isInteger(session.amount_total) ? session.amount_total : (existing?.amount_cents ?? 0);
+  const email = (nonEmptyString(session.customer_details?.email) || nonEmptyString(session.customer_email) || existing?.buyer_email || "").toLowerCase();
+
+  let userSub = nonEmptyString(meta.user_sub) || nonEmptyString(meta.shipsite_user_sub) || nonEmptyString(existing?.user_sub);
+  if (!userSub && email) {
+    try {
+      const sess = await db.prepare("SELECT user_sub FROM shipsite_sessions WHERE lower(user_email)=? AND user_sub IS NOT NULL ORDER BY expires_at DESC LIMIT 1").bind(email).first();
+      if (sess?.user_sub) userSub = String(sess.user_sub);
+    } catch { /* sessions table optional for guest checkout */ }
+  }
+  const userId = userSub ? (userSub.startsWith("usr_") ? userSub : `usr_${userSub}`) : (existing?.user_id || `guest_${(await sha256Hex(email || session.id)).slice(0, 24)}`);
+  const cleanSub = userSub ? userSub.replace(/^usr_/, "") : null;
+
+  if (existing?.status === "refunded") {
+    await eventDedupeStmt(db, event).run();
+    return { received: true, duplicate: true };
+  }
+
+  const orderId = existing?.id || (metaOrderId && !String(metaOrderId).startsWith("cs_") ? String(metaOrderId) : `ord_${(await sha256Hex(session.id)).slice(0, 24)}`);
+  const periodEnd = existing?.current_period_end && existing.current_period_end > now
+    ? existing.current_period_end : sessionPeriodMs(session, subscriptionId, now);
+  const priceId = nonEmptyString(session.price_id) || nonEmptyString(meta.price_id) || nonEmptyString(session.line_items?.data?.[0]?.price?.id) || existing?.price_id || null;
+
+  await db.batch([
+    db.prepare(
+      `INSERT INTO orders ${ORDER_COLS}
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET
+         user_id=excluded.user_id, user_sub=excluded.user_sub, buyer_email=COALESCE(excluded.buyer_email,orders.buyer_email),
+         customer_id=COALESCE(excluded.customer_id,orders.customer_id), tier=excluded.tier, tier_id=excluded.tier_id,
+         price_id=COALESCE(excluded.price_id,orders.price_id), currency=excluded.currency, amount_cents=excluded.amount_cents,
+         amount_paid_usd=excluded.amount_paid_usd, stripe_session_id=COALESCE(excluded.stripe_session_id,orders.stripe_session_id),
+         payment_intent_id=COALESCE(excluded.payment_intent_id,orders.payment_intent_id),
+         subscription_id=COALESCE(excluded.subscription_id,orders.subscription_id),
+         livemode=excluded.livemode, status='paid', paid_at=COALESCE(orders.paid_at,excluded.paid_at),
+         current_period_end=excluded.current_period_end, project_id=excluded.project_id, updated_at=excluded.updated_at`,
+    ).bind(orderId, userId, cleanSub, email || null, nonEmptyString(session.customer) || existing?.customer_id || null,
+      tierId, tierId, priceId, currency, amountCents, currency === "usd" ? amountCents / 100 : null, session.id,
+      paymentIntentId, subscriptionId, existing?.invoice_id || null, livemode, "paid", now, periodEnd, null, null, projectId || null,
+      existing?.created_at || now, now),
+    db.prepare(
+      `INSERT INTO plans (id,user_id,order_id,tier,tier_id,expires_at,source,status,updated_at)
+       VALUES (?,?,?,?,?,?, 'stripe_verified', 'active', ?)
+       ON CONFLICT(order_id) DO UPDATE SET user_id=excluded.user_id, tier=excluded.tier, tier_id=excluded.tier_id,
+         expires_at=excluded.expires_at, source='stripe_verified', status='active', updated_at=excluded.updated_at`,
+    ).bind(`plan_${orderId}`, userId, orderId, tierId, tierId, periodEnd, now),
+    eventDedupeStmt(db, event),
+  ]);
+  return { received: true };
+}
+
+async function fulfillInvoicePaid(event, env, invoice) {
+  const db = env.DB;
+  const meta = metaOf(invoice);
+  if (!projectTagMatches(invoice, env.SHIPSITE_PROJECT_ID)) return { received: true, ignored: true };
+  const subMeta = metaOf(invoice.subscription_details || invoice.parent?.subscription_details || {});
+  const subscriptionId = nonEmptyString(invoice.subscription) || nonEmptyString(subMeta.id) || null;
+  const metaOrderId = nonEmptyString(meta.order_id) || nonEmptyString(subMeta.metadata?.order_id);
+  const existing = await findLocalOrder(db, {
+    orderId: metaOrderId, subscriptionId,
+    paymentIntentId: nonEmptyString(invoice.payment_intent), invoiceId: nonEmptyString(invoice.id),
+  });
+  if (!existing) return { received: true, ignored: true };
+
+  const now = Date.now();
+  const lineEnd = Number(invoice.lines?.data?.[0]?.period?.end);
+  const stmts = [];
+  if (invoice.billing_reason === "subscription_cycle") {
+    const nextEnd = Number.isFinite(lineEnd) && lineEnd > 0 ? Math.round(lineEnd * 1000) : Number(existing.current_period_end || now) + 32 * 86400000;
+    if (existing.status !== "refunded" && existing.status !== "canceled") {
+      stmts.push(db.prepare("UPDATE orders SET current_period_end=?, invoice_id=COALESCE(?,invoice_id), updated_at=? WHERE id=?")
+        .bind(nextEnd, nonEmptyString(invoice.id), now, existing.id));
+      stmts.push(db.prepare("UPDATE plans SET expires_at=?, status='active', updated_at=? WHERE order_id=? AND source='stripe_verified'")
+        .bind(nextEnd, now, existing.id));
+    }
+  } else if (invoice.id) {
+    stmts.push(db.prepare("UPDATE orders SET invoice_id=?, updated_at=? WHERE id=?").bind(invoice.id, now, existing.id));
+  }
+  if (!stmts.length) return { received: true };
+  stmts.push(eventDedupeStmt(db, event));
+  await db.batch(stmts);
+  return { received: true };
+}
+
+async function fulfillSubscriptionEvent(event, env, sub) {
+  const db = env.DB;
+  const meta = metaOf(sub);
+  if (!projectTagMatches(sub, env.SHIPSITE_PROJECT_ID)) return { received: true, ignored: true };
+  const metaOrderId = nonEmptyString(meta.order_id) || nonEmptyString(sub.client_reference_id);
+  const existing = await findLocalOrder(db, {
+    subscriptionId: nonEmptyString(sub.id), orderId: metaOrderId && !String(metaOrderId).startsWith("cs_") ? metaOrderId : null,
+  });
+  if (!existing) return { received: true, ignored: true };
+
+  const now = Date.now();
+  const deleted = event.type === "customer.subscription.deleted" || sub.status === "canceled";
+  const price = sub.items?.data?.[0]?.price;
+  const tierFromPrice = nonEmptyString(metaOf(price).shipsite_tier_id) || existing.tier_id;
+  const periodSec = Number(sub.current_period_end) || Number(sub.items?.data?.[0]?.current_period_end) || Number(sub.cancel_at) || 0;
+  const periodEnd = periodSec > 0 ? Math.round(periodSec * 1000) : (existing.current_period_end || now + 32 * 86400000);
+  const stmts = [];
+
+  if (deleted) {
+    stmts.push(db.prepare("UPDATE orders SET status='canceled', subscription_id=COALESCE(?,subscription_id), updated_at=? WHERE id=?")
+      .bind(nonEmptyString(sub.id), now, existing.id));
+    stmts.push(db.prepare("DELETE FROM plans WHERE order_id=?").bind(existing.id));
+  } else if (["unpaid", "incomplete_expired", "paused"].includes(String(sub.status))) {
+    stmts.push(db.prepare("UPDATE orders SET status='unpaid', current_period_end=?, updated_at=? WHERE id=?")
+      .bind(periodEnd, now, existing.id));
+    stmts.push(db.prepare("DELETE FROM plans WHERE order_id=?").bind(existing.id));
+  } else {
+    // active / trialing / past_due keep access until the paid period ends; a
+    // cancel_at_period_end flag keeps access until that same end time.
+    stmts.push(db.prepare("UPDATE orders SET tier=?, tier_id=?, price_id=COALESCE(?,price_id), subscription_id=COALESCE(?,subscription_id), current_period_end=?, updated_at=? WHERE id=?")
+      .bind(tierFromPrice, tierFromPrice, nonEmptyString(price?.id), nonEmptyString(sub.id), periodEnd, now, existing.id));
+    if (existing.status === "paid" && existing.currency === "usd" && Number(existing.amount_paid_usd) > 0) {
+      stmts.push(db.prepare(
+        `INSERT INTO plans (id,user_id,order_id,tier,tier_id,expires_at,source,status,updated_at)
+         VALUES (?,?,?,?,?,?, 'stripe_verified', 'active', ?)
+         ON CONFLICT(order_id) DO UPDATE SET tier=excluded.tier, tier_id=excluded.tier_id, expires_at=excluded.expires_at, status='active', updated_at=excluded.updated_at`,
+      ).bind(`plan_${existing.id}`, existing.user_id, existing.id, tierFromPrice, tierFromPrice, periodEnd, now));
+    }
+  }
+  stmts.push(eventDedupeStmt(db, event));
+  await db.batch(stmts);
+  return { received: true };
+}
+
+async function fulfillRefundEvent(event, env, obj) {
+  const db = env.DB;
+  if (!projectTagMatches(obj, env.SHIPSITE_PROJECT_ID)) return { received: true, ignored: true };
+  const isCharge = event.type === "charge.refunded";
+  const meta = metaOf(obj);
+  const paymentIntentId = nonEmptyString(obj.payment_intent);
+  const metaOrderId = nonEmptyString(meta.order_id) || nonEmptyString(meta.shipsite_order_id);
+  const invoiceId = nonEmptyString(obj.invoice);
+  const chargeAmount = Number(obj.amount);
+  const chargeRefundedAmount = Number(obj.amount_refunded);
+  const chargeFullRefund = isCharge && (obj.refunded === true || (Number.isFinite(chargeAmount) && chargeAmount > 0 && Number(chargeRefundedAmount) >= chargeAmount));
+
+  const rawList = isCharge && Array.isArray(obj.refunds?.data) && obj.refunds.data.length
+    ? obj.refunds.data
+    : [obj];
+  const now = Date.now();
+  const stmts = [];
+
+  for (const entry of rawList) {
+    const refundId = nonEmptyString(entry.id) || (isCharge ? `${obj.id}_${entry.amount || 0}` : null);
+    if (!refundId) continue;
+    const status = String(entry.status || (isCharge ? "succeeded" : "pending"));
+    if (status === "failed" || status === "canceled" || status === "requires_action") continue;
+    if (!isCharge && status !== "succeeded") continue; // pending refunds do not revoke
+
+    const seen = await db.prepare("SELECT refund_id FROM payment_refunds WHERE refund_id=?").bind(refundId).first();
+    if (seen) continue;
+
+    const pi = nonEmptyString(entry.payment_intent) || paymentIntentId;
+    let order = await findLocalOrder(db, { orderId: metaOrderId, paymentIntentId: pi, invoiceId });
+    if (!order && entry.metadata?.order_id) order = await findLocalOrder(db, { orderId: entry.metadata.order_id });
+    if (order && pi && order.payment_intent_id && String(order.payment_intent_id) !== String(pi)) order = null;
+
+    const entryAmount = Number.isFinite(Number(entry.amount)) ? Number(entry.amount) : (Number(obj.amount_refunded) || 0);
+    if (!order) {
+      // Logged, never silently dropped.
+      console.error("stripe_refund_unmatched_order", refundId, pi || "", obj.id || "");
+      stmts.push(db.prepare(
+        "INSERT OR IGNORE INTO payment_refunds (refund_id,order_id,payment_intent_id,amount,currency,status,created_at) VALUES (?,NULL,?,?,?,?,?)",
+      ).bind(refundId, pi, entryAmount, String(entry.currency || obj.currency || "usd").toLowerCase(), "unmatched", now));
+      continue;
+    }
+
+    let full = chargeFullRefund;
+    if (!full && Number(order.amount_cents) > 0) {
+      const prior = await db.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM payment_refunds WHERE order_id=?").bind(order.id).first();
+      full = Number(prior?.total || 0) + entryAmount >= Number(order.amount_cents);
+    }
+    stmts.push(db.prepare(
+      "INSERT OR IGNORE INTO payment_refunds (refund_id,order_id,payment_intent_id,amount,currency,status,created_at) VALUES (?,?,?,?,?,?,?)",
+    ).bind(refundId, order.id, pi, entryAmount, String(entry.currency || obj.currency || order.currency || "usd").toLowerCase(), "succeeded", now));
+    if (full) {
+      stmts.push(db.prepare("UPDATE orders SET status='refunded', refunded_at=?, refund_id=?, updated_at=? WHERE id=?")
+        .bind(now, refundId, now, order.id));
+      stmts.push(db.prepare("DELETE FROM plans WHERE order_id=?").bind(order.id));
+    }
+  }
+
+  stmts.push(eventDedupeStmt(db, event));
+  await db.batch(stmts);
+  return { received: true };
+}
+
+async function fulfillStripeEvent(event, env) {
+  if (!event || typeof event !== "object" || Array.isArray(event)) throw new Error("invalid_event");
+  if (!env?.DB) throw new Error("fulfillment_db_missing");
+  await ensureFulfillmentTables(env.DB);
+
+  if (event.id) {
+    const seen = await env.DB.prepare("SELECT event_id FROM shipsite_payment_events WHERE event_id=? LIMIT 1").bind(String(event.id)).first();
+    if (seen) return { received: true, duplicate: true };
+  }
+
+  const type = String(event.type || "");
+  const object = event.data?.object;
+  if (!object || typeof object !== "object") return { received: true, ignored: true };
+
+  if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+    return fulfillCheckoutSession(event, env, object);
+  }
+  if (type === "invoice.paid") return fulfillInvoicePaid(event, env, object);
+  if (type === "customer.subscription.created" || type === "customer.subscription.updated" || type === "customer.subscription.deleted") {
+    return fulfillSubscriptionEvent(event, env, object);
+  }
+  if (type === "charge.refunded" || type === "refund.created" || type === "refund.updated") {
+    return fulfillRefundEvent(event, env, object);
+  }
+  // Unrelated notifications are acknowledged without side effects.
+  return { received: true };
+}
+
+async function handlePayWebhook(request, env) {
+  if (request.method !== "POST") return authJson({ error: "method_not_allowed" }, 405);
+  const secret = typeof env.STRIPE_WEBHOOK_SECRET === "string" ? env.STRIPE_WEBHOOK_SECRET : "";
+  if (secret.length < 32) return authJson({ error: "webhook_secret_not_configured" }, 503);
+  const raw = await request.text();
+  if (!(await verifyRelaySignature(request.headers.get("stripe-signature"), raw, secret))) {
+    return authJson({ error: "invalid_signature" }, 401);
+  }
+  let event;
+  try { event = JSON.parse(raw); } catch { return authJson({ error: "invalid_json" }, 400); }
+  if (!event || typeof event !== "object" || Array.isArray(event)) return authJson({ error: "invalid_json" }, 400);
+  try {
+    const result = await fulfillStripeEvent(event, env);
+    return authJson(result && result.received === true ? result : { received: true }, 200);
+  } catch (error) {
+    console.error("stripe_webhook_fulfillment_failed", error && error.message);
+    return authJson({ error: "fulfillment_failed" }, 500);
+  }
+}
+
+async function handlePayPlan(request, env) {
+  if (request.method !== "GET") return authJson({ error: "method_not_allowed" }, 405);
+  const row = await sessionRowFor(request, env);
+  if (!row) return authJson({ plan: "free", tier: "free", subscription: false, signedIn: false }, 200);
+  const { plan, subscription } = await planForSessionRow(env, row);
+  return authJson({ plan, tier: plan, subscription, signedIn: true }, 200);
+}
+
+// Pure offline-checkout mapping used by local harness tests; no network and
+// never enables public sales (pricing release_authority.public_sales is false).
+function resolveCheckoutSpec(plans, request) {
+  const list = Array.isArray(plans) ? plans : [];
+  const tierId = String(request?.tierId || "");
+  const plan = list.find((p) => p && (p.tier_id === tierId || p.id === tierId));
+  if (!plan) { const e = new Error("unknown_plan"); e.code = "unknown_plan"; throw e; }
+  const interval = String(request?.interval || plan.interval || plan.period || "");
+  const planIntervals = Array.isArray(plan.intervals) ? plan.intervals.map(String) : [String(plan.interval || plan.period || "")];
+  if (!interval || (request?.interval && !planIntervals.includes(String(request.interval)))) {
+    const e = new Error("wrong_interval"); e.code = "wrong_interval"; throw e;
+  }
+  const priceMap = plan.prices && typeof plan.prices === "object" ? plan.prices : {};
+  const priceId = String(request?.priceId || priceMap[interval] || plan.price_id || "");
+  if (!priceId) { const e = new Error("missing_price"); e.code = "missing_price"; throw e; }
+  return { tierId: String(plan.tier_id || plan.id), interval, priceId, mode: interval === "month" || interval === "year" ? "subscription" : "payment" };
+}
+
+function buildCheckoutSessionParams(spec, { projectId, orderId, origin, customerEmail }) {
+  const params = new URLSearchParams();
+  params.set("mode", spec.mode);
+  params.set("line_items[0][price]", spec.priceId);
+  params.set("line_items[0][quantity]", "1");
+  params.set("client_reference_id", orderId);
+  params.set("success_url", `${origin}/?checkout=success`);
+  params.set("cancel_url", `${origin}/?checkout=cancel`);
+  if (customerEmail) params.set("customer_email", customerEmail);
+  const metaPairs = [["shipsite_project_id", projectId], ["order_id", orderId], ["shipsite_tier_id", spec.tierId]];
+  for (const [k, v] of metaPairs) params.set(`metadata[${k}]`, v);
+  const holder = spec.mode === "subscription" ? "subscription_data" : "payment_intent_data";
+  for (const [k, v] of metaPairs) params.set(`${holder}[metadata][${k}]`, v);
+  return params;
+}
+
+
 export default {
   async fetch(request, env, ctx) {
     const pathname = new URL(request.url).pathname;
+    // Platform auth + payment relay first: when the bridge bindings exist the
+    // modules own these routes; unbound they return null and the site's own
+    // fallbacks below answer (instant rollback by removing the bindings).
+    const authResponse = await handleShipsiteAuth(request, env, { projectId: env.SHIPSITE_PROJECT_ID });
+    if (authResponse) return authResponse;
+    const relayResponse = await handleShipsiteRelay(request, env, { projectId: env.SHIPSITE_PROJECT_ID, fulfill: (event, e) => fulfillStripeEvent(event, e) });
+    if (relayResponse) return relayResponse;
     if (pathname === "/api/_site/contact") return handleContact(request, env);
     if (pathname === "/api/_site/events") return handleEvents(request, env);
+    if (pathname === "/api/auth/config") return authConfigResponse(request);
+    if (pathname === "/api/auth/me") return fallbackAuthMe(request, env);
+    if (pathname === "/api/auth/logout") return fallbackAuthLogout(request, env);
+    if (pathname === "/api/auth/google/start" || pathname === "/api/auth/google/callback") return signInUnavailable(request);
+    if (pathname === "/api/pay/webhook") return handlePayWebhook(request, env);
+    if (pathname === "/api/pay/checkout") return authJson({ error: "sales_paused" }, 403);
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const canonical = publicHostRedirect(request, env);
