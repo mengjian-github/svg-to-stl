@@ -298,12 +298,33 @@ async function handleContact(request, env) {
     email: email.slice(0, 320),
     message: message.slice(0, 5000),
   });
-  try {
-    await env.DB.prepare(
+  const insert = () =>
+    env.DB.prepare(
       "INSERT INTO shipsite_contact_messages (id, path, payload, created_at) VALUES (?, ?, ?, ?)",
     )
       .bind(id, path, payload, new Date().toISOString())
       .run();
+  try {
+    try {
+      await env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS shipsite_contact_messages (id TEXT PRIMARY KEY, path TEXT, payload TEXT, created_at TEXT)",
+      ).run();
+    } catch (err) {
+      console.error("contact_create_table_failed", err && err.message);
+    }
+    try {
+      await insert();
+    } catch (err) {
+      const msg = String((err && err.message) || err || "");
+      if (/no such table/i.test(msg)) {
+        await env.DB.prepare(
+          "CREATE TABLE IF NOT EXISTS shipsite_contact_messages (id TEXT PRIMARY KEY, path TEXT, payload TEXT, created_at TEXT)",
+        ).run();
+        await insert();
+      } else {
+        throw err;
+      }
+    }
   } catch (err) {
     console.error("contact_insert_failed", err && err.message);
     return contactJson({ ok: false, error: "storage_failed" }, 500);
