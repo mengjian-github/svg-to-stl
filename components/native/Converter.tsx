@@ -53,6 +53,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   const [isDrag, setIsDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const revealConversion = useRef(false);
   // Reading a new file and drawing a model finish on different ticks.
   const readId = useRef(0);
   const modelId = useRef(0);
@@ -153,6 +154,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
         }
         const outcome = convertSvg(fileText, { widthMm: width, extrusionMm: extrusion, curveDetail: Number(curveDetail) });
         if (outcome.ok) {
+          revealConversion.current = true;
           setResult(outcome.result);
           setPhase("success");
         } else {
@@ -203,9 +205,10 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     }
   }, []);
 
-  // The result lands where the visitor is already looking.
+  // Keep the upload area in view while the initial example renders.
   useEffect(() => {
-    if (phase === "success" && resultRef.current) {
+    if (phase === "success" && revealConversion.current && resultRef.current) {
+      revealConversion.current = false;
       resultRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [phase]);
