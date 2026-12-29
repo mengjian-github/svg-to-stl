@@ -42,7 +42,7 @@
     {
       "id": "gear-verification",
       "title": "Run the gear sample once and check it for real",
-      "body": "Before you trust the converter with your own drawing, run the built-in gear sample once and check its numbers against what a slicer reports. The sample is a twelve-tooth gear with a centre opening, drawn on a 200-unit square canvas. Load it with the sample action, then set these values: width 60 mm, extrusion 3 mm, curve detail Standard (128). Everything below is what this exact run produces.",
+      "body": "Before you trust the converter with your own drawing, run the built-in gear sample once and check its numbers against what a slicer reports. The sample is a twelve-tooth gear with a centre opening, drawn on a 200-unit square canvas. Load it with the sample action, then set these values: width 60 mm, extrusion 3 mm, curve detail Standard (128). Everything below is what this exact run produces. This run was last verified on 2026-12-28.",
       "steps": [
         {
           "title": "Load the sample and set the real parameters",
