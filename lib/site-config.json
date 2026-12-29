@@ -871,6 +871,8 @@
     }
   ],
   "footerNote": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples. Your files are converted in your own browser and never uploaded.",
+  "contactEmail": "hello@svg-to-stl.com",
+  "attribution": false,
   "analyticsTags": {
     "ga4": "G-WTJX4DPRJ0",
     "clarity": "100ea34s5jk",
