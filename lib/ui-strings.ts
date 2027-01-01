@@ -46,6 +46,8 @@ const primary = {
   silhouette: "Silhouette",
   modelView: "Extruded model",
   viewHint: "Drag to rotate · scroll to zoom",
+  feedbackInvite: "Did the model come out right?",
+  feedbackLink: "Tell us how the conversion went",
   // Sample.
   sampleLabel: "Sample gear",
   // Errors, each naming the fix.
@@ -53,6 +55,8 @@ const primary = {
   errorExternal: "This SVG references an external file or image. Nothing may be fetched from the network — embed or flatten the shapes in your editor, then try again.",
   errorMalformed: "This file is not valid SVG markup. Re-export it from your drawing program and try again.",
   errorNoOutline: "No closed outline was found. The converter extrudes closed paths and basic shapes — close the path around your shape in your editor, then try again.",
+  errorOpenStroke:
+    "This SVG draws shapes with a stroke and no fill, so there is no enclosed area to extrude yet. Outline the strokes into filled paths in your editor (Illustrator: Object ▸ Path ▸ Outline Stroke; Inkscape: Path ▸ Stroke to Path; Figma: Outline stroke), export the SVG again, and retry.",
   errorTooComplex: "This drawing has too many points to convert in the browser. Simplify the geometry or lower the curve detail, then try again.",
   errorUnknown: "The conversion failed. Check the file and try again.",
   fileTooLarge: "This file is over 8 MB. Trim it or pick a smaller one.",

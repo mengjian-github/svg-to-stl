@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SiteConfig } from "@/lib/site-config";
 import { uiStringsFor } from "@/lib/ui-strings";
+import { SiteEvents } from "@/components/SiteEvents";
 
 type HeaderProps = { config: SiteConfig; currentPath?: string };
 type FooterProps = { config: SiteConfig };
@@ -112,7 +113,7 @@ export function SiteFooter({ config }: FooterProps) {
       <div className="sv-footer-inner">
         <div className="sv-footer-brand">
           {config.brandLogo ? (
-            <img src={config.brandLogo} className="brand-logo" alt="" width={24} height={24} />
+            <img src={config.brandLogo} className="brand-logo" alt={config.brandName} width={24} height={24} />
           ) : null}
           <span>{config.brandName}</span>
         </div>
@@ -147,6 +148,7 @@ export function SiteChrome({
       <SiteHeader config={config} />
       <main id="main">{children}</main>
       <SiteFooter config={config} />
+      <SiteEvents />
     </>
   );
 }

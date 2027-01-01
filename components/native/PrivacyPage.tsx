@@ -1,3 +1,4 @@
+import { Faq } from "@/components/Layout";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { uiStringsFor } from "@/lib/ui-strings";
 import type { NativeRouteProps } from "./registry";
@@ -34,6 +35,12 @@ export default function PrivacyPage({ content, config }: NativeRouteProps) {
                 <SectionBody section={section} />
               </section>
             ))}
+            {content.faq?.length ? (
+              <section id="faq" className="sv-doc-section">
+                <h2>FAQ</h2>
+                <Faq items={content.faq.map(({ question, answer }) => ({ question, answer }))} />
+              </section>
+            ) : null}
             {content.ctas?.length ? (
               <div className="sv-cta-row">
                 <CtaRow ctas={content.ctas} />

@@ -13,11 +13,8 @@ export default function HomePage({ content, config }: NativeRouteProps) {
   const t = uiStringsFor(config.language);
   const sections = content.sections ?? [];
   const byId = (id: string) => sections.find((section) => section.id === id);
-  const openSections = [byId("tool"), byId("gear-verification"), byId("examples")].filter((s): s is NonNullable<typeof s> => Boolean(s));
-  const foldSections = ["how-it-works", "svg-preparation", "checks-and-errors", "privacy-and-scope"]
-    .map(byId)
-    .filter((s): s is NonNullable<typeof s> => Boolean(s));
   const closingSection = byId("start-converting") ?? sections[sections.length - 1];
+  const openSections = sections.filter((s) => s !== closingSection);
 
   return (
     <SiteChrome config={config}>
@@ -31,17 +28,6 @@ export default function HomePage({ content, config }: NativeRouteProps) {
             <h2>{section.title}</h2>
             <SectionBody section={section} />
           </section>
-        ))}
-
-        {foldSections.map((section) => (
-          <details key={section.id} id={section.id} className="sv-fold">
-            <summary className="sv-fold-summary">
-              <h2>{section.title}</h2>
-            </summary>
-            <div className="sv-fold-body">
-              <SectionBody section={section} />
-            </div>
-          </details>
         ))}
 
         {content.faq?.length ? (
