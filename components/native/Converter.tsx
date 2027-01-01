@@ -190,9 +190,11 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   // defaults (20 mm width, 2 mm extrusion) on load. The drop zone stays as the
   // obvious place for the visitor's own file.
   const bootedRef = useRef(false);
+  const skipAuto = useRef(false);
   useEffect(() => {
     if (bootedRef.current) return;
     bootedRef.current = true;
+    skipAuto.current = true;
     const text = gearSampleSvg();
     setDownloadName("sample-gear.stl");
     try {
@@ -206,6 +208,42 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
       // leave the empty state; the visitor uploads their own file
     }
   }, []);
+
+  // After any input or file change the stale model is gone; re-derive the
+  // result quietly so the panel always shows the current geometry (no scroll).
+  useEffect(() => {
+    if (!fileText) return;
+    if (skipAuto.current) {
+      skipAuto.current = false;
+      return;
+    }
+    const width = Number(widthMm);
+    const extrusion = Number(extrusionMm);
+    if (!(width > 0) || !(extrusion > 0)) return;
+    const id = ++modelId.current;
+    const timer = window.setTimeout(() => {
+      if (id !== modelId.current) return;
+      try {
+        const outcome = convertSvg(fileText, { widthMm: width, extrusionMm: extrusion, curveDetail: Number(curveDetail) });
+        if (id !== modelId.current) return;
+        if (outcome.ok) {
+          setResult(outcome.result);
+          setErrorText(null);
+          setPhase("success");
+        } else {
+          setResult(null);
+          setErrorText(errorFor(outcome.error));
+          setPhase("validation_error");
+        }
+      } catch {
+        if (id !== modelId.current) return;
+        setResult(null);
+        setErrorText(t.errorUnknown);
+        setPhase("runtime_error");
+      }
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [fileText, widthMm, extrusionMm, curveDetail, errorFor, t]);
 
   // Keep the upload area in view while the initial example renders.
   useEffect(() => {
@@ -293,8 +331,8 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
       id="converter"
       className="sv-tool"
       data-capability="svg-stl-converter"
-      data-operation="file-transform"
-      data-state={hasError ? "error" : phase}
+      data-operation="tool-spec"
+      data-state={hasError ? "error" : phase === "processing" ? "working" : phase === "success" ? "success" : "idle"}
       aria-label="SVG to STL converter"
     >
       <div className="sv-tool-col">
