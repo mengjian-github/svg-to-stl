@@ -127,7 +127,7 @@
       "steps": [
         {
           "title": "Close every contour that bounds material",
-          "body": "An open stroke can be drawn on screen with a thick line yet have no enclosed interior to extrude. Join the endpoints of open paths or rebuild the shape as a closed outline, then inspect the filled view rather than relying on a coloured stroke. Expand strokes to filled paths when the stroke width itself is the shape you intend to print."
+          "body": "An open stroke can be drawn on screen with a thick line yet have no enclosed interior to extrude. Join the endpoints of open paths or rebuild the shape as a closed outline, then inspect the filled view rather than relying on a coloured stroke. Expand strokes to filled paths when the stroke width itself is the shape you intend to print — in Illustrator choose Object ▸ Path ▸ Outline Stroke, in Inkscape Path ▸ Stroke to Path, and in Figma Outline stroke. The converter extrudes closed filled contours and their holes; a stroke-only drawing such as a three-sided open U is refused with that same outlining hint instead of being guessed into a solid plate."
         },
         {
           "title": "Resolve overlaps and self-crossings",
@@ -166,11 +166,11 @@
         },
         {
           "title": "Block broken meshes and stale downloads",
-          "body": "If closure, finite-vertex or structural checks fail, the converter withholds the broken mesh instead of offering it as a printable result. Choosing a replacement file clears any previous download immediately, so a failed second attempt can never leave the first model's button looking like its outcome. You must fix the source geometry and produce a passing result before downloading again."
+          "body": "A preview that looks right is not proof of a watertight solid: closure, finite-vertex and structural checks run before any download is offered, and a failing check withholds the broken mesh. Choosing a replacement file clears the previous download; a failed attempt keeps your file, your settings and the last good result labelled by its own dimensions beside the new error, and only a conversion that passes replaces it."
         },
         {
           "title": "Read the reason, then fix that input",
-          "body": "Active scripts or event attributes are rejected because markup must stay inert; remove the script or interactive behaviour and export plain geometry. External references and linked assets are refused because nothing may be fetched; embed or flatten needed shapes locally, then remove the link. Malformed markup calls for re-exporting valid SVG, excessive complexity calls for simplifying geometry, and unsupported elements call for converting them to ordinary closed paths or basic shapes."
+          "body": "Active scripts or event attributes are rejected because markup must stay inert; remove the script or interactive behaviour and export plain geometry. External references and linked assets are refused because nothing may be fetched; embed or flatten needed shapes locally, then remove the link. Malformed markup calls for re-exporting valid SVG, excessive complexity calls for simplifying geometry, and unsupported elements call for converting them to ordinary closed paths or basic shapes. A shape drawn with fill=\"none\" and a stroke is refused with a note to outline that stroke into a filled path in your editor, so a stroke-only drawing is never quietly turned into a solid plate."
         }
       ]
     },
@@ -215,6 +215,10 @@
     {
       "question": "Does it work on phones and narrow screens?",
       "answer": "The conversion and real binary download are designed and checked at a 320-pixel viewport as well as on desktop. Any current browser with JavaScript enabled can run the local geometry work. Very detailed drawings still depend on the memory and processing capacity of the device you use."
+    },
+    {
+      "question": "Why does an SVG drawn with a fill=none stroke get rejected before export?",
+      "answer": "A stroke is a line of paint with no area of its own, so an open three-sided U drawn only with fill=none has nothing to extrude: closing it would turn the outline into a solid square plate you never drew. The converter stops with a clear message instead of guessing. To export shaped strokes, outline them into filled paths first: in Illustrator use Object > Path > Outline Stroke; in Inkscape use Path > Stroke to Path; in Figma use Flatten on the stroked shape. Then upload the SVG again. Closed filled shapes and holes inside them export as before."
     },
     {
       "question": "Is a passing STL the same as tuned slicer settings?",

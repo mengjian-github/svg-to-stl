@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SiteConfig } from "@/lib/site-config";
 import { uiStringsFor } from "@/lib/ui-strings";
+import { SiteEvents } from "@/components/SiteEvents";
 
 type HeaderProps = { config: SiteConfig; currentPath?: string };
 type FooterProps = { config: SiteConfig };
@@ -147,6 +148,7 @@ export function SiteChrome({
       <SiteHeader config={config} />
       <main id="main">{children}</main>
       <SiteFooter config={config} />
+      <SiteEvents />
     </>
   );
 }

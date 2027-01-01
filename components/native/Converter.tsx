@@ -70,6 +70,8 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
           return t.errorMalformed;
         case "no_outline":
           return t.errorNoOutline;
+        case "open_stroke":
+          return t.errorOpenStroke;
         case "too_complex":
           return t.errorTooComplex;
         default:
@@ -139,7 +141,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   const convert = useCallback(() => {
     if (!fileText || phase === "processing") return;
     const model = ++modelId.current;
-    setResult(null);
+    // Keep the last result visible until a new conversion succeeds.
     setErrorText(null);
     setPhase("processing");
     const run = () => {
@@ -424,7 +426,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
         {hasError && errorText ? <p className="sv-error" role="alert">{errorText}</p> : null}
       </div>
 
-      {phase === "success" && result ? (
+      {result ? (
         <div className="sv-result" ref={resultRef} data-tool-output="stl">
           <h2>{t.resultHeading}</h2>
           <div className="sv-canvas-wrap">
@@ -460,6 +462,10 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
           <a className="sv-button sv-download" href={downloadUrl ?? undefined} download={downloadName}>
             {t.downloadStl}
           </a>
+          <p className="sv-canvas-hint">
+            {t.feedbackInvite}{" "}
+            <a href="/contact/">{t.feedbackLink}</a>
+          </p>
         </div>
       ) : null}
     </section>

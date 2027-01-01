@@ -21,4 +21,4 @@ _(none yet)_
 _(none yet)_
 
 ## Lessons
-_(none yet)_
+- 2026-12-31 · SVG to STL 的转换工具用 tool_specs（id svg-extrude）声明，不要再写同 id 的 file-transform capability_binding；工作台节点 capability 与 route_states.tool_id 都指向 svg-extrude。组件规格写在 design_system.components（带 rest/hover/focus_visible/active/disabl — why: 2026-12-29 check_design 两次报 capability_bindings 缺 file-transform 与 components 未指定：tool_specs 的 acceptance 里出现 wait-for/assert-text 这类未文档化的动作步骤会整份作废，顶层 components 不满足组件检查。 (from run_840d95ad-a95-design)
