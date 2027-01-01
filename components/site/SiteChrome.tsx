@@ -113,7 +113,7 @@ export function SiteFooter({ config }: FooterProps) {
       <div className="sv-footer-inner">
         <div className="sv-footer-brand">
           {config.brandLogo ? (
-            <img src={config.brandLogo} className="brand-logo" alt="" width={24} height={24} />
+            <img src={config.brandLogo} className="brand-logo" alt={config.brandName} width={24} height={24} />
           ) : null}
           <span>{config.brandName}</span>
         </div>

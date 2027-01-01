@@ -2,7 +2,7 @@
   "title": "SVG to Stl — Free SVG to STL Converter in Your Browser",
   "description": "Free SVG to STL converter in your browser. Set width in mm and extrusion height, keep holes open, verify a closed mesh and download a binary STL with no sign-up.",
   "h1": "SVG to STL Converter",
-  "heroText": "SVG to Stl is a free SVG to STL converter that turns closed vector drawings into millimetre-sized binary STL models with holes kept intact. Set the width, check the extruded preview and download in your browser, with no sign-up.",
+  "heroText": "SVG to STL is a free converter that turns closed vector drawings into millimetre-sized binary STL models with holes kept intact. Set the width, check the extruded preview and download in your browser, with no sign-up.",
   "ctas": [
     {
       "label": "Convert an SVG",
@@ -189,7 +189,7 @@
         },
         {
           "title": "Read the policies and independence note",
-          "body": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or references. The [Privacy Policy](/privacy/) explains data handling and contact, the [Terms of Use](/terms/) cover acceptable use and warranty boundaries, and the [Cookie Policy](/cookies/) explains the site's limited cookie practice. They are available from the footer on every visit."
+          "body": "SVG to STL is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or references. The [Privacy Policy](/privacy/) explains data handling and contact, the [Terms of Use](/terms/) cover acceptable use and warranty boundaries, and the [Cookie Policy](/cookies/) explains the site's limited cookie practice. They are available from the footer on every visit."
         }
       ]
     },
@@ -206,7 +206,7 @@
     },
     {
       "question": "Can I sell parts made from an exported file?",
-      "answer": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the [Terms of Use](/terms/) for the full boundary."
+      "answer": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to STL. You remain responsible for the rights to the logo, character or artwork you import. Review the [Terms of Use](/terms/) for the full boundary."
     },
     {
       "question": "Can I convert a folder of SVGs in one batch?",
@@ -264,7 +264,7 @@
             "name": "Can I sell parts made from an exported file?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the Terms of Use at https://svg-to-stl.com/terms/ for the full boundary."
+              "text": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to STL. You remain responsible for the rights to the logo, character or artwork you import. Review the Terms of Use for the full boundary."
             }
           },
           {
