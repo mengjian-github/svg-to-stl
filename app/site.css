@@ -2,6 +2,42 @@
    The layout kit (app/frame.css) sets the page's lines and spacing; this sheet
    paints the header, footer, the tool and every page section. */
 
+/* Self-hosted webfonts (latin + latin-ext subsets). No external origin is
+   referenced from the page markup, so first paint never waits on a third-party
+   stylesheet or font host. */
+@font-face {
+  font-family: "Geologica";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/geologica-latin-400-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geologica";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/geologica-latin-ext-400-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Spline Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/spline-sans-latin-400-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Spline Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/spline-sans-latin-ext-400-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --background: #0c1d3a;
   --surface: #15294e;
@@ -198,14 +234,14 @@ svg, img { max-width: 100%; }
 /* ---------- page ---------- */
 .sv-page { max-width: 1120px; margin: 0 auto; padding: 0 24px; min-width: 0; }
 .sv-page > * { min-width: 0; }
-.sv-prose { max-width: 760px; }
+.sv-prose { max-width: 60ch; }
 .sv-page h1 {
   font-size: clamp(30px, 4.5vw, 44px);
   line-height: 1.15;
   margin: 40px 0 12px;
   text-wrap: balance;
 }
-.sv-lede { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0 0 8px; }
+.sv-lede { color: var(--muted); font-size: 18px; max-width: 60ch; margin: 0 0 8px; }
 .sv-section { margin: 72px 0 0; }
 .sv-section h2 {
   font-size: 26px;
@@ -213,10 +249,10 @@ svg, img { max-width: 100%; }
   margin: 0 0 16px;
   text-wrap: balance;
 }
-.sv-section p { margin: 0 0 14px; max-width: 760px; }
-.sv-section ul { max-width: 760px; margin: 0 0 14px; padding-left: 24px; display: grid; gap: 8px; }
-.sv-section li { max-width: 700px; }
-.sv-steps { list-style: none; padding: 0; display: grid; gap: 20px; counter-reset: svstep; max-width: 760px; }
+.sv-section p { margin: 0 0 14px; max-width: 60ch; }
+.sv-section ul { max-width: 60ch; margin: 0 0 14px; padding-left: 24px; display: grid; gap: 8px; }
+.sv-section li { max-width: 68ch; }
+.sv-steps { list-style: none; padding: 0; display: grid; gap: 20px; counter-reset: svstep; max-width: 60ch; }
 .sv-steps li { counter-increment: svstep; display: grid; gap: 4px; }
 .sv-steps li::before {
   content: counter(svstep);
@@ -255,10 +291,10 @@ svg, img { max-width: 100%; }
   text-underline-offset: 3px;
 }
 .sv-button-secondary:hover { color: var(--text); }
-.sv-faq { max-width: 760px; display: grid; gap: 20px; }
+.sv-faq { max-width: 60ch; display: grid; gap: 20px; }
 .sv-faq h3 { margin: 0; font-size: 18px; }
 .sv-faq p { margin: 6px 0 0; color: var(--muted); }
-.sv-table { border-collapse: collapse; max-width: 760px; }
+.sv-table { border-collapse: collapse; max-width: 100%; }
 .sv-table th, .sv-table td {
   border: 1px solid var(--line);
   padding: 10px 14px;
@@ -469,7 +505,7 @@ main details.ss-faq-item, main .ss-faq details:not([class]) { border: 0; }
 .sv-doc-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sv-doc-toc a { color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; font-size: 15px; display: inline-block; padding: 4px 0; }
 .sv-doc-toc a:hover { color: var(--text); }
-.sv-doc-body { max-width: 72ch; }
+.sv-doc-body { max-width: 60ch; }
 .sv-doc-narrow .sv-doc-body { margin: 0 auto; }
 .sv-doc-section { margin: 0 0 36px; }
 .sv-doc-section h2 { font-size: 23px; line-height: 1.25; color: var(--text); margin: 0 0 12px; text-wrap: balance; }

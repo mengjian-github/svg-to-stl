@@ -20,6 +20,12 @@ type AnalyticsTags = {
 export default function AnalyticsTags() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
+    // Tags are injected only once the document has finished loading and the
+    // main thread is idle. A slow or unreachable vendor host can then never
+    // hold up the page's load event or a first paint.
+    let cancelled = false;
+    const start = () => {
+    if (cancelled) return;
     const w = window as typeof window & {
       __shipsiteAnalyticsTags?: boolean;
       dataLayer?: unknown[];
@@ -94,6 +100,24 @@ export default function AnalyticsTags() {
         // An invalid address is skipped, never broken into the page.
       }
     }
+    };
+    const schedule = () => {
+      if (cancelled) return;
+      const idle = (window as typeof window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }).requestIdleCallback;
+      if (typeof idle === "function") idle(start, { timeout: 2000 });
+      else window.setTimeout(start, 1);
+    };
+    if (document.readyState === "complete") {
+      window.setTimeout(schedule, 0);
+    } else {
+      window.addEventListener("load", schedule, { once: true });
+    }
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", schedule);
+    };
   }, []);
 
   return null;

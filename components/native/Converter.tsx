@@ -131,12 +131,32 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     readId.current += 1;
     modelId.current += 1;
     setErrorText(null);
-    setResult(null);
-    setPhase("ready");
     setFileName("sample-gear.svg");
-    setFileText(gearSampleSvg());
     setDownloadName("sample-gear.stl");
-  }, []);
+    const text = gearSampleSvg();
+    setFileText(text);
+    // The sample button is an explicit action: show its real output at once,
+    // even when the gear text was already the current input.
+    try {
+      const width = Number(widthMm);
+      const extrusion = Number(extrusionMm);
+      const outcome = width > 0 && extrusion > 0
+        ? convertSvg(text, { widthMm: width, extrusionMm: extrusion, curveDetail: Number(curveDetail) })
+        : null;
+      if (outcome && outcome.ok) {
+        setResult(outcome.result);
+        setPhase("success");
+      } else {
+        setResult(null);
+        setErrorText(outcome ? errorFor(outcome.error) : t.errorMalformed);
+        setPhase("validation_error");
+      }
+    } catch {
+      setResult(null);
+      setErrorText(t.errorUnknown);
+      setPhase("runtime_error");
+    }
+  }, [curveDetail, errorFor, extrusionMm, t, widthMm]);
 
   const convert = useCallback(() => {
     if (!fileText || phase === "processing") return;
