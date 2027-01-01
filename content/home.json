@@ -223,6 +223,10 @@
     {
       "question": "Is a passing STL the same as tuned slicer settings?",
       "answer": "A passing result confirms model geometry and file structure, not your printer's temperature, layer height, wall count or infill. Import the STL into your slicer, confirm it reads the dimensions in mm, and choose print settings suited to the material and the size of the smallest features."
+    },
+    {
+      "question": "Is the converter really free, and are there payments or refunds to deal with?",
+      "answer": "Yes — it is free. The converter runs in your browser with no account, card or payment, so there is nothing to charge, refund or cancel. The gear sample figures shown above (60 × 60 × 3 mm, about 6,503 mm³, 752 triangles, 1 hole) come from running this exact converter, so anyone can reproduce them the same way and cross-check them in a slicer."
     }
   ],
   "schema": {

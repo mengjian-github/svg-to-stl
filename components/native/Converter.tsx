@@ -50,6 +50,10 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
   const [errorText, setErrorText] = useState<string | null>(null);
   const [result, setResult] = useState<StlResult | null>(null);
   const [downloadName, setDownloadName] = useState("model.stl");
+  // The result panel shows the auto-computed gear on load; the feedback line
+  // belongs only to a result the visitor asked for (convert, sample, upload
+  // or an edit of their own input).
+  const [visitorConverted, setVisitorConverted] = useState(false);
   const [isDrag, setIsDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -145,6 +149,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
         : null;
       if (outcome && outcome.ok) {
         setResult(outcome.result);
+        setVisitorConverted(true);
         setPhase("success");
       } else {
         setResult(null);
@@ -178,6 +183,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
         if (outcome.ok) {
           revealConversion.current = true;
           setResult(outcome.result);
+          setVisitorConverted(true);
           setPhase("success");
         } else {
           setErrorText(errorFor(outcome.error));
@@ -200,6 +206,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
     setFileText(null);
     setResult(null);
     setErrorText(null);
+    setVisitorConverted(false);
     setWidthMm("20");
     setExtrusionMm("2");
     setCurveDetail("128");
@@ -249,6 +256,7 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
         if (outcome.ok) {
           setResult(outcome.result);
           setErrorText(null);
+          setVisitorConverted(true);
           setPhase("success");
         } else {
           setResult(null);
@@ -520,10 +528,12 @@ export default function Converter({ t, language }: { t: UiStrings; language: str
           <a className="sv-button sv-download" href={downloadUrl ?? undefined} download={downloadName}>
             {t.downloadStl}
           </a>
-          <p className="sv-canvas-hint">
-            {t.feedbackInvite}{" "}
-            <a href="/contact/">{t.feedbackLink}</a>
-          </p>
+          {visitorConverted ? (
+            <p className="sv-canvas-hint" data-feedback-invite="">
+              {t.feedbackInvite}{" "}
+              <a href="/contact/">{t.feedbackLink}</a>
+            </p>
+          ) : null}
         </div>
       ) : null}
     </section>
