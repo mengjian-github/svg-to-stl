@@ -12,6 +12,7 @@ export type ConversionError = {
     | "external_ref"
     | "malformed"
     | "no_outline"
+    | "open_stroke"
     | "too_complex"
     | "too_large";
   message: string;
@@ -124,10 +125,12 @@ function parseTransform(text: string): Mat {
 
 // ---------- path data ----------
 
-function parsePathData(d: string, detail: number): number[][] {
+type SubPath = { pts: number[]; closed: boolean };
+
+function parsePathData(d: string, detail: number): SubPath[] {
   const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g);
   if (!tokens) return [];
-  const subs: number[][] = [];
+  const subs: SubPath[] = [];
   let cur: number[] = [];
   let i = 0;
   let cmd = "";
@@ -244,7 +247,7 @@ function parsePathData(d: string, detail: number): number[][] {
       case "M": {
         const x = num() + (rel ? cx : 0);
         const y = num() + (rel ? cy : 0);
-        if (cur.length >= 6) subs.push(cur);
+        if (cur.length >= 6) subs.push({ pts: cur, closed: false });
         cur = [x, y];
         sx = x;
         sy = y;
@@ -312,7 +315,7 @@ function parsePathData(d: string, detail: number): number[][] {
         }
         if (cur.length >= 6) {
           if (Math.abs(cur[0] - cx) > 1e-9 || Math.abs(cur[1] - cy) > 1e-9) cur.push(cur[0], cur[1]);
-          subs.push(cur);
+          subs.push({ pts: cur, closed: true });
         }
         cur = [sx, sy];
         cx = sx;
@@ -323,8 +326,9 @@ function parsePathData(d: string, detail: number): number[][] {
     }
   }
   if (cur.length >= 6) {
-    if (Math.abs(cur[0] - cx) > 1e-9 || Math.abs(cur[1] - cy) > 1e-9) cur.push(cur[0], cur[1]);
-    subs.push(cur);
+    // No closepath was given: report the subpath as open. The fill rule closes
+    // it implicitly, while a stroked-only open contour is rejected by the scan.
+    subs.push({ pts: cur, closed: false });
   }
   return subs;
 }
@@ -354,8 +358,88 @@ function signedArea(pts: number[]): number {
 
 type RawShape = { pts: number[]; fillRule: string };
 
+// Paint state inherited down the tree (fill and stroke are inherited in SVG).
+type Paint = { fill: string; stroke: string; fillRule: string; strokeWidth: string };
+const ROOT_PAINT: Paint = { fill: "black", stroke: "none", fillRule: "", strokeWidth: "1" };
+
+type CssRule = { tag: string; id: string; cls: string; props: Record<string, string> };
+
+// Simple `<style>` rules, because editors such as Illustrator write
+// `.st0 { fill: none; stroke: #000 }` into the file.
+function parseCssRules(root: Element): CssRule[] {
+  const rules: CssRule[] = [];
+  let css = "";
+  for (const style of Array.from(root.getElementsByTagName("style"))) css += `\n${style.textContent || ""}`;
+  css = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = ruleRe.exec(css))) {
+    const props: Record<string, string> = {};
+    for (const part of m[2].split(";")) {
+      const k = part.indexOf(":");
+      if (k < 0) continue;
+      const name = part.slice(0, k).trim().toLowerCase();
+      if (name === "fill" || name === "stroke" || name === "fill-rule" || name === "stroke-width") {
+        props[name] = part.slice(k + 1).trim().replace(/\s*!important$/i, "");
+      }
+    }
+    if (!Object.keys(props).length) continue;
+    for (const raw of m[1].split(",")) {
+      const sel = raw.trim();
+      if (!sel || /[\s>+~:*[]/.test(sel)) continue;
+      const sm = sel.match(/^([a-zA-Z][\w-]*)?(?:#([\w-]+))?(?:\.([\w-]+))?$/);
+      if (!sm) continue;
+      rules.push({ tag: (sm[1] || "").toLowerCase(), id: sm[2] || "", cls: sm[3] || "", props });
+    }
+  }
+  return rules;
+}
+
+function isNoPaint(v: string): boolean {
+  const s = (v || "").trim().toLowerCase();
+  return !s || s === "none" || s === "transparent";
+}
+
+function styleFor(el: Element, tag: string, inherited: Paint, rules: CssRule[]): Paint {
+  let fill = inherited.fill;
+  let stroke = inherited.stroke;
+  let fillRule = inherited.fillRule;
+  let strokeWidth = inherited.strokeWidth;
+  const applyProp = (name: string, value: string) => {
+    const v = value.trim().replace(/\s*!important$/i, "");
+    if (!v) return;
+    if (name === "fill") fill = v;
+    else if (name === "stroke") stroke = v;
+    else if (name === "fill-rule") fillRule = v;
+    else if (name === "stroke-width") strokeWidth = v;
+  };
+  for (const name of ["fill", "stroke", "fill-rule", "stroke-width"]) {
+    const attr = el.getAttribute(name);
+    if (attr !== null) applyProp(name, attr);
+  }
+  const classes = (el.getAttribute("class") || "").split(/\s+/).filter(Boolean);
+  const id = el.getAttribute("id") || "";
+  for (const rule of rules) {
+    if (rule.tag && rule.tag !== tag) continue;
+    if (rule.id && rule.id !== id) continue;
+    if (rule.cls && !classes.includes(rule.cls)) continue;
+    for (const [name, value] of Object.entries(rule.props)) applyProp(name, value);
+  }
+  const inline = el.getAttribute("style") || "";
+  if (inline) {
+    for (const part of inline.split(";")) {
+      const k = part.indexOf(":");
+      if (k > 0) applyProp(part.slice(0, k).trim().toLowerCase(), part.slice(k + 1));
+    }
+  }
+  return { fill, stroke, fillRule, strokeWidth };
+}
+
+const NON_RENDERED = new Set(["defs", "clippath", "mask", "pattern", "marker", "symbol", "metadata", "title", "desc"]);
+
 function scanDocument(root: Element, out: RawShape[], detail = 128) {
-  const walk = (el: Element, m: Mat) => {
+  const cssRules = parseCssRules(root);
+  const walk = (el: Element, m: Mat, inherited: Paint) => {
     const tag = el.tagName.toLowerCase();
     if (tag === "script") throw new Fail("script", "The SVG contains a <script> element. Export plain geometry without scripts and try again.");
     for (const attr of Array.from(el.attributes)) {
@@ -367,43 +451,64 @@ function scanDocument(root: Element, out: RawShape[], detail = 128) {
         throw new Fail("external_ref", "The SVG references an external resource. Embed or flatten the needed shapes locally, remove the link, then try again.");
       }
     }
+    if (NON_RENDERED.has(tag)) return;
     const tm = mul(m, parseTransform(el.getAttribute("transform") || ""));
+    const paint = styleFor(el, tag, inherited, cssRules);
     if (tag === "image" || tag === "foreignObject" || tag === "text") {
       // Not extrudable geometry: skip silently unless the document has
       // nothing else, in which case no_outline is reported below.
     } else {
-      const push = (local: number[]) => {
+      const filled = !isNoPaint(paint.fill);
+      const strokeW = Number.parseFloat(paint.strokeWidth || "1");
+      const stroked = !isNoPaint(paint.stroke) && Number.isFinite(strokeW) && strokeW > 0;
+      const push = (local: number[], closed: boolean) => {
+        if (!filled && !stroked) return; // invisible: fill="none" and no visible stroke
+        if (!filled) {
+          // A stroke with no fill is an outline of constant width drawn along a
+          // line, not a solid area. Extruding the bare path would silently turn
+          // an open contour into a filled plate, so reject it with the fix.
+          throw new Fail(
+            "open_stroke",
+            "This SVG draws shapes with a stroke and fill=\"none\": the stroke is a line of constant width, not an enclosed area to extrude. Outline the stroke into a filled path in your editor (Illustrator: Object > Path > Outline Stroke; Inkscape: Path > Stroke to Path; Figma: Outline stroke), export the SVG again, then retry.",
+          );
+        }
         const pts: number[] = [];
         for (let i = 0; i + 1 < local.length; i += 2) {
           const [x, y] = apply(tm, local[i], local[i + 1]);
           pts.push(x, y);
         }
-        if (pts.length >= 6) out.push({ pts, fillRule: el.getAttribute("fill-rule") || "" });
+        if (pts.length < 6) return;
+        // A filled open contour is closed implicitly by the SVG fill rule.
+        if (!closed) {
+          const n = pts.length;
+          if (pts[0] !== pts[n - 2] || pts[1] !== pts[n - 1]) pts.push(pts[0], pts[1]);
+        }
+        out.push({ pts, fillRule: paint.fillRule });
       };
       if (tag === "rect") {
         const x = Number(el.getAttribute("x") || 0);
         const y = Number(el.getAttribute("y") || 0);
         const w = Number(el.getAttribute("width") || 0);
         const h = Number(el.getAttribute("height") || 0);
-        if (w > 0 && h > 0) push([x, y, x + w, y, x + w, y + h, x, y + h, x, y]);
+        if (w > 0 && h > 0) push([x, y, x + w, y, x + w, y + h, x, y + h, x, y], true);
       } else if (tag === "circle") {
-        push(circlePoints(Number(el.getAttribute("cx") || 0), Number(el.getAttribute("cy") || 0), Number(el.getAttribute("r") || 0), Number(el.getAttribute("r") || 0), detail));
+        push(circlePoints(Number(el.getAttribute("cx") || 0), Number(el.getAttribute("cy") || 0), Number(el.getAttribute("r") || 0), Number(el.getAttribute("r") || 0), detail), true);
       } else if (tag === "ellipse") {
-        push(circlePoints(Number(el.getAttribute("cx") || 0), Number(el.getAttribute("cy") || 0), Number(el.getAttribute("rx") || 0), Number(el.getAttribute("ry") || 0), detail));
+        push(circlePoints(Number(el.getAttribute("cx") || 0), Number(el.getAttribute("cy") || 0), Number(el.getAttribute("rx") || 0), Number(el.getAttribute("ry") || 0), detail), true);
       } else if (tag === "polygon" || tag === "polyline") {
         const nums = (el.getAttribute("points") || "").match(/-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g);
         if (nums && nums.length >= 6) {
           const pts = nums.map(Number);
           if (tag === "polygon" && (pts[0] !== pts[pts.length - 2] || pts[1] !== pts[pts.length - 1])) pts.push(pts[0], pts[1]);
-          push(pts);
+          push(pts, tag === "polygon");
         }
       } else if (tag === "path") {
-        for (const sub of parsePathData(el.getAttribute("d") || "", detail)) push(sub);
+        for (const sub of parsePathData(el.getAttribute("d") || "", detail)) push(sub.pts, sub.closed);
       }
     }
-    for (const child of Array.from(el.children)) walk(child as Element, tm);
+    for (const child of Array.from(el.children)) walk(child as Element, tm, paint);
   };
-  walk(root, IDENT);
+  walk(root, IDENT, ROOT_PAINT);
 }
 
 // Use only the converter's numeric, transformed contours, never imported markup.

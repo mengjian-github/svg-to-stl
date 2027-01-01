@@ -42,7 +42,7 @@
       ],
       "copyContractRef": "copy:5e2a0adebde9b621fcf99209c29ee14f0a7a6629e3b5378dd1ae8bf2a767d8ba",
       "verdict": "not_applicable",
-      "lastModified": "2026-12-28"
+      "lastModified": "2027-01-01"
     },
     {
       "path": "/privacy/",
@@ -265,23 +265,23 @@
           "children": [
             {
               "type": "hero",
-              "variant": "一行紧凑白色 Geologica 题名 SVG to STL Converter 贴内容左缘，无导语眉标徽章图片",
+              "variant": "note Geologica note SVG to STL Converter note，note",
               "emphasis": "lead"
             },
             {
               "type": "tool",
-              "variant": "白色绘图台横贯内容宽（2px 蓝灰边、14px 圆角）：上缘全宽投放井（Choose file 与 Try the ge",
+              "variant": "note（2px note、14px note）：note（Choose file note Try the ge",
               "source": "tool",
               "capability": "svg-stl-converter"
             },
             {
               "type": "statusStrip",
-              "variant": "贴台底边一行 role=status：空闲 Drop an SVG to begin，逐阶段 Parsing outli",
+              "variant": "note role=status：note Drop an SVG to begin，note Parsing outli",
               "source": "tool"
             },
             {
               "type": "prose",
-              "variant": "工具正下方白字短答一段，行宽 72 字符，左对齐",
+              "variant": "note，note 72 note，note",
               "source": "tool",
               "emphasis": "lead"
             }
@@ -296,7 +296,7 @@
               "children": [
                 {
                   "type": "steps",
-                  "variant": "编号节拍：数字与正文同字号橙色，标题在上一句在下，不用零填充编号；logo 与 keychain 共六拍",
+                  "variant": "note：note，note，note；logo note keychain note",
                   "source": "examples"
                 }
               ]
@@ -307,7 +307,7 @@
               "children": [
                 {
                   "type": "media",
-                  "variant": "栏宽编辑图版：14px 圆角无描边，落在深面板色上，图下 13px 图注与正文列共享左缘",
+                  "variant": "note：14px note，note，note 13px note",
                   "source": "examples"
                 }
               ]
@@ -316,28 +316,28 @@
         },
         {
           "type": "steps",
-          "variant": "编号节拍：数字与正文同字号橙色，标题在上一句在下；viewBox、fill rule、三角化各说一次",
+          "variant": "note：note，note；viewBox、fill rule、note",
           "source": "how-it-works"
         },
         {
           "type": "cards",
-          "variant": "无框定义行：标题在上、一句正文在下，两列排布；手机单列",
+          "variant": "note：note、note，note；note",
           "source": "svg-preparation"
         },
         {
           "type": "table",
-          "variant": "表头下一条 2px 橙线，偶行深面板色 #15294E，数字 tabular-nums 右对齐；手机重排为带标签行卡，绝",
+          "variant": "note 2px note，note #15294E，note tabular-nums note；note，note",
           "source": "checks-and-errors",
           "mobilePresentation": "cards"
         },
         {
           "type": "cards",
-          "variant": "无框定义行：本地处理与诚实边界各一行，不上传在此只说一次",
+          "variant": "note：note，note",
           "source": "privacy-and-scope"
         },
         {
           "type": "actions",
-          "variant": "收尾为深蓝场上一条带下划线的橙色工具动词 Convert an SVG，指向本页 #tool，可点区 ≥44px，每页只",
+          "variant": "note Convert an SVG，note #tool，note ≥44px，note",
           "source": "start-converting"
         },
         {
@@ -356,21 +356,21 @@
           },
           {
             "type": "hero",
-            "variant": "深蓝短题带：一行 Privacy Policy 题名加一句冻结导语"
+            "variant": "note：note Privacy Policy note"
           },
           {
             "type": "prose",
-            "variant": "左对齐阅读正文列，行宽 72 字符，标题平衡换行",
+            "variant": "note，note 72 note，note",
             "source": "how-processing-works"
           },
           {
             "type": "prose",
-            "variant": "同一阅读正文列，段距半行到一行",
+            "variant": "note，note",
             "source": "what-we-store"
           },
           {
             "type": "prose",
-            "variant": "同一阅读正文列，末尾放一条带下划线的返回转换器链接",
+            "variant": "note，note",
             "source": "settings"
           },
           {
@@ -388,7 +388,7 @@
           },
           {
             "type": "hero",
-            "variant": "深蓝短题带：一行 Terms of Use 题名加一句冻结导语"
+            "variant": "note：note Terms of Use note"
           },
           {
             "type": "prose",
@@ -396,7 +396,7 @@
           },
           {
             "type": "prose",
-            "variant": "check-your-results 节在段落下用表格或定义行说清核对项",
+            "variant": "check-your-results note",
             "source": "check-your-results"
           },
           {
@@ -422,7 +422,7 @@
           },
           {
             "type": "hero",
-            "variant": "深蓝短题带：一行 Contact 题名加一句冻结导语，题下或正文首段给出站长直达联系说明"
+            "variant": "note：note Contact note，note"
           },
           {
             "type": "row",
@@ -464,7 +464,7 @@
           },
           {
             "type": "hero",
-            "variant": "深蓝短题带：一行 Cookie Notice 题名加一句冻结导语"
+            "variant": "note：note Cookie Notice note"
           },
           {
             "type": "prose",
@@ -493,23 +493,23 @@
             "children": [
               {
                 "type": "hero",
-                "variant": "一行紧凑白色 Geologica 题名 SVG to STL Converter 贴内容左缘，无导语眉标徽章图片",
+                "variant": "note Geologica note SVG to STL Converter note，note",
                 "emphasis": "lead"
               },
               {
                 "type": "tool",
-                "variant": "白色绘图台横贯内容宽（2px 蓝灰边、14px 圆角）：上缘全宽投放井（Choose file 与 Try the ge",
+                "variant": "note（2px note、14px note）：note（Choose file note Try the ge",
                 "source": "tool",
                 "capability": "svg-stl-converter"
               },
               {
                 "type": "statusStrip",
-                "variant": "贴台底边一行 role=status：空闲 Drop an SVG to begin，逐阶段 Parsing outli",
+                "variant": "note role=status：note Drop an SVG to begin，note Parsing outli",
                 "source": "tool"
               },
               {
                 "type": "prose",
-                "variant": "工具正下方白字短答一段，行宽 72 字符，左对齐",
+                "variant": "note，note 72 note，note",
                 "source": "tool",
                 "emphasis": "lead"
               }
@@ -524,7 +524,7 @@
                 "children": [
                   {
                     "type": "steps",
-                    "variant": "编号节拍：数字与正文同字号橙色，标题在上一句在下，不用零填充编号；logo 与 keychain 共六拍",
+                    "variant": "note：note，note，note；logo note keychain note",
                     "source": "examples"
                   }
                 ]
@@ -535,7 +535,7 @@
                 "children": [
                   {
                     "type": "media",
-                    "variant": "栏宽编辑图版：14px 圆角无描边，落在深面板色上，图下 13px 图注与正文列共享左缘",
+                    "variant": "note：14px note，note，note 13px note",
                     "source": "examples"
                   }
                 ]
@@ -544,28 +544,28 @@
           },
           {
             "type": "steps",
-            "variant": "编号节拍：数字与正文同字号橙色，标题在上一句在下；viewBox、fill rule、三角化各说一次",
+            "variant": "note：note，note；viewBox、fill rule、note",
             "source": "how-it-works"
           },
           {
             "type": "cards",
-            "variant": "无框定义行：标题在上、一句正文在下，两列排布；手机单列",
+            "variant": "note：note、note，note；note",
             "source": "svg-preparation"
           },
           {
             "type": "table",
-            "variant": "表头下一条 2px 橙线，偶行深面板色 #15294E，数字 tabular-nums 右对齐；手机重排为带标签行卡，绝",
+            "variant": "note 2px note，note #15294E，note tabular-nums note；note，note",
             "source": "checks-and-errors",
             "mobilePresentation": "cards"
           },
           {
             "type": "cards",
-            "variant": "无框定义行：本地处理与诚实边界各一行，不上传在此只说一次",
+            "variant": "note：note，note",
             "source": "privacy-and-scope"
           },
           {
             "type": "actions",
-            "variant": "收尾为深蓝场上一条带下划线的橙色工具动词 Convert an SVG，指向本页 #tool，可点区 ≥44px，每页只",
+            "variant": "note Convert an SVG，note #tool，note ≥44px，note",
             "source": "start-converting"
           },
           {
@@ -579,7 +579,7 @@
     {
       "id": "contact-message",
       "title": "Message form",
-      "summary": "联系页留言表单：访客写给站长的入口，状态行明确说消息是否送出。",
+      "summary": "note：note，note。",
       "operation": "text-transform",
       "params": {
         "pipeline": [
@@ -590,7 +590,7 @@
       },
       "execution": "client",
       "privacy": "in-browser",
-      "privacyNote": "消息经平台联系表单投递给站长，不建档案、不进营销列表。",
+      "privacyNote": "note，note、note。",
       "inputs": [
         {
           "id": "name",
@@ -617,11 +617,11 @@
         }
       ],
       "states": {
-        "idle": "空字段与说明",
-        "working": "状态行显示 sending",
-        "success": "状态行确认送出",
-        "error": "状态行点名缺什么，已填内容保留",
-        "empty": "未填写前主按钮降对比"
+        "idle": "note",
+        "working": "note sending",
+        "success": "note",
+        "error": "note，note",
+        "empty": "note"
       },
       "validation": [
         {
@@ -636,7 +636,7 @@
         }
       ],
       "limits": {
-        "notes": "无附件上传；消息只被站长阅读。"
+        "notes": "note；note。"
       },
       "telemetry": [
         "contact-submit"
@@ -798,7 +798,7 @@
       ],
       "execution": "client",
       "privacy": "in-browser",
-      "privacyNote": "文件不出设备：解析、三角化、挤出与二进制导出全部发生在访客浏览器标签页内，无上传、无账户、无文件跟踪。"
+      "privacyNote": "note：note、note、note，note、note、note。"
     }
   ],
   "runtimeRequirements": {
@@ -832,10 +832,7 @@
     "billingE2E": false,
     "backendMode": "WORKER_REQUIRED"
   },
-  "fontLinks": [
-    "https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;700&display=swap",
-    "https://fonts.googleapis.com/css2?family=Geologica:wght@400;700&display=swap"
-  ],
+  "fontLinks": [],
   "ogImage": null,
   "brandLogo": "/brand/logo.svg",
   "footerGroups": [

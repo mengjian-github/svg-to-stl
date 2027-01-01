@@ -2,7 +2,7 @@
   "title": "SVG to Stl — Free SVG to STL Converter in Your Browser",
   "description": "Free SVG to STL converter in your browser. Set width in mm and extrusion height, keep holes open, verify a closed mesh and download a binary STL with no sign-up.",
   "h1": "SVG to STL Converter",
-  "heroText": "SVG to Stl is a free SVG to STL converter that turns closed vector drawings into millimetre-sized binary STL models with holes kept intact. Set the width, check the extruded preview and download in your browser, with no sign-up.",
+  "heroText": "SVG to STL is a free converter that turns closed vector drawings into millimetre-sized binary STL models with holes kept intact. Set the width, check the extruded preview and download in your browser, with no sign-up.",
   "ctas": [
     {
       "label": "Convert an SVG",
@@ -19,7 +19,7 @@
     {
       "id": "tool",
       "title": "Make a solid from your drawing",
-      "body": "Start with an SVG file or the original gear sample, then turn its flat outline into a measured solid. The converter shows the silhouette and the extruded shape together, with holes preserved between the flat drawing and the solid.",
+      "body": "Start with an SVG file or the original gear sample, then turn its flat outline into a measured solid. SVG to STL shows the silhouette and the extruded shape together, with holes preserved between the flat drawing and the solid.",
       "steps": [
         {
           "title": "Choose a file or try the gear",
@@ -42,7 +42,7 @@
     {
       "id": "gear-verification",
       "title": "Run the gear sample once and check it for real",
-      "body": "Before you trust the converter with your own drawing, run the built-in gear sample once and check its numbers against what a slicer reports. The sample is a twelve-tooth gear with a centre opening, drawn on a 200-unit square canvas. Load it with the sample action, then set these values: width 60 mm, extrusion 3 mm, curve detail Standard (128). Everything below is what this exact run produces. This run was last verified on 2026-12-28.",
+      "body": "Before converting your own drawing with SVG to STL, run the built-in gear sample once and check its numbers against what a slicer reports. The sample is a twelve-tooth gear with a centre opening, drawn on a 200-unit square canvas. Load it with the sample action, then set these values: width 60 mm, extrusion 3 mm, curve detail Standard (128). Everything below is what this exact run produces. This run was last verified on 2026-12-28.",
       "steps": [
         {
           "title": "Load the sample and set the real parameters",
@@ -65,7 +65,7 @@
     {
       "id": "examples",
       "title": "Logo and keychain workflows",
-      "body": "Two common jobs need different checks: a logo badge depends on clean negative space, while a keyring depends on a ring opening that still fits its hardware. Use these starting settings as practical examples, then adjust them for your own drawing and printer.",
+      "body": "Two common SVG to STL projects need different checks: a logo badge depends on clean negative space, while a keyring depends on a ring opening that still fits its hardware. Use these starting settings as practical examples, then adjust them for your own drawing and printer.",
       "steps": [
         {
           "title": "Logo badge: prepare a single clear mark",
@@ -96,7 +96,7 @@
     {
       "id": "how-it-works",
       "title": "How SVG becomes a watertight mesh",
-      "body": "The converter treats an SVG document as inert drawing data, not as a web page to run. Geometry is interpreted against SVG coordinate rules, turned into closed surfaces and built into a triangle mesh with consistent face orientation.",
+      "body": "SVG to STL treats an SVG document as inert drawing data, not as a web page to run. Geometry is interpreted against SVG coordinate rules, turned into closed surfaces and built into a triangle mesh with consistent face orientation.",
       "steps": [
         {
           "title": "Read geometry without running markup",
@@ -127,7 +127,7 @@
       "steps": [
         {
           "title": "Close every contour that bounds material",
-          "body": "An open stroke can be drawn on screen with a thick line yet have no enclosed interior to extrude. Join the endpoints of open paths or rebuild the shape as a closed outline, then inspect the filled view rather than relying on a coloured stroke. Expand strokes to filled paths when the stroke width itself is the shape you intend to print."
+          "body": "An open stroke can be drawn on screen with a thick line yet have no enclosed interior to extrude. Join the endpoints of open paths or rebuild the shape as a closed outline, then inspect the filled view rather than relying on a coloured stroke. Expand strokes to filled paths when the stroke width itself is the shape you intend to print — in Illustrator choose Object ▸ Path ▸ Outline Stroke, in Inkscape Path ▸ Stroke to Path, and in Figma Outline stroke. The converter extrudes closed filled contours and their holes; a stroke-only drawing such as a three-sided open U is refused with that same outlining hint instead of being guessed into a solid plate."
         },
         {
           "title": "Resolve overlaps and self-crossings",
@@ -135,7 +135,7 @@
         },
         {
           "title": "Turn live text into outlines",
-          "body": "Font glyphs depend on fonts installed on the computer opening the file, and the converter does not substitute a system typeface. Convert text objects to paths or outlines in the original editor and inspect tight joins such as the enclosed centres of letters and small gaps beside serifs. Once converted, move or scale letters only as part of a deliberate layout check."
+          "body": "Font glyphs depend on fonts installed on the computer opening the file, and SVG to STL does not substitute a system typeface. Convert text objects to paths or outlines in the original editor and inspect tight joins such as the enclosed centres of letters and small gaps beside serifs. Once converted, move or scale letters only as part of a deliberate layout check."
         },
         {
           "title": "Remove detail smaller than the print",
@@ -154,7 +154,7 @@
       "steps": [
         {
           "title": "Prove the reference rectangle volume",
-          "body": "A 30 x 20 x 3 mm rectangular test solid has a simple expected volume: 30 multiplied by 20 multiplied by 3, which equals 1800 cubic mm. Checking the triangulated solid against that known result catches wrong scale factors, flipped caps and accidental thickness errors that a casual glance at a perspective view can miss."
+          "body": "To check the scale in SVG to STL, start with a 30 x 20 x 3 mm rectangular solid. Its expected volume is easy to calculate: 30 multiplied by 20 multiplied by 3, which equals 1800 cubic mm. Checking the triangulated solid against that known result catches wrong scale factors, flipped caps and accidental thickness errors that a casual glance at a perspective view can miss."
         },
         {
           "title": "Count every shared edge twice",
@@ -166,18 +166,18 @@
         },
         {
           "title": "Block broken meshes and stale downloads",
-          "body": "If closure, finite-vertex or structural checks fail, the converter withholds the broken mesh instead of offering it as a printable result. Choosing a replacement file clears any previous download immediately, so a failed second attempt can never leave the first model's button looking like its outcome. You must fix the source geometry and produce a passing result before downloading again."
+          "body": "A preview that looks right is not proof of a watertight solid: closure, finite-vertex and structural checks run before any download is offered, and a failing check withholds the broken mesh. Choosing a replacement file clears the previous download; a failed attempt keeps your file, your settings and the last good result labelled by its own dimensions beside the new error, and only a conversion that passes replaces it."
         },
         {
           "title": "Read the reason, then fix that input",
-          "body": "Active scripts or event attributes are rejected because markup must stay inert; remove the script or interactive behaviour and export plain geometry. External references and linked assets are refused because nothing may be fetched; embed or flatten needed shapes locally, then remove the link. Malformed markup calls for re-exporting valid SVG, excessive complexity calls for simplifying geometry, and unsupported elements call for converting them to ordinary closed paths or basic shapes."
+          "body": "Active scripts or event attributes are rejected because markup must stay inert; remove the script or interactive behaviour and export plain geometry. External references and linked assets are refused because nothing may be fetched; embed or flatten needed shapes locally, then remove the link. Malformed markup calls for re-exporting valid SVG, excessive complexity calls for simplifying geometry, and unsupported elements call for converting them to ordinary closed paths or basic shapes. A shape drawn with fill=\"none\" and a stroke is refused with a note to outline that stroke into a filled path in your editor, so a stroke-only drawing is never quietly turned into a solid plate."
         }
       ]
     },
     {
       "id": "privacy-and-scope",
       "title": "Local processing and honest limits",
-      "body": "Files stay on your device throughout conversion, which also defines what this website can and cannot do for you. It is a focused vector extruder rather than a general modelling service.",
+      "body": "SVG to STL processes your drawing on your device. It extrudes flat shapes into solid parts. For sculpting or editing individual mesh faces, open the downloaded file in a modelling program.",
       "steps": [
         {
           "title": "Keep files inside browser memory",
@@ -189,7 +189,7 @@
         },
         {
           "title": "Read the policies and independence note",
-          "body": "SVG to Stl is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or references. The [Privacy Policy](/privacy/) explains data handling and contact, the [Terms of Use](/terms/) cover acceptable use and warranty boundaries, and the [Cookie Policy](/cookies/) explains the site's limited cookie practice. They are available from the footer on every visit."
+          "body": "SVG to STL is an independent site run by its owner and is not affiliated with, sponsored by or endorsed by brands named in examples or references. The [Privacy Policy](/privacy/) explains data handling and contact, the [Terms of Use](/terms/) cover acceptable use and warranty boundaries, and the [Cookie Policy](/cookies/) explains the site's limited cookie practice. They are available from the footer on every visit."
         }
       ]
     },
@@ -206,7 +206,7 @@
     },
     {
       "question": "Can I sell parts made from an exported file?",
-      "answer": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the [Terms of Use](/terms/) for the full boundary."
+      "answer": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to STL. You remain responsible for the rights to the logo, character or artwork you import. Review the [Terms of Use](/terms/) for the full boundary."
     },
     {
       "question": "Can I convert a folder of SVGs in one batch?",
@@ -215,6 +215,10 @@
     {
       "question": "Does it work on phones and narrow screens?",
       "answer": "The conversion and real binary download are designed and checked at a 320-pixel viewport as well as on desktop. Any current browser with JavaScript enabled can run the local geometry work. Very detailed drawings still depend on the memory and processing capacity of the device you use."
+    },
+    {
+      "question": "Why does an SVG drawn with a fill=none stroke get rejected before export?",
+      "answer": "A stroke is a line of paint with no area of its own, so an open three-sided U drawn only with fill=none has nothing to extrude: closing it would turn the outline into a solid square plate you never drew. The converter stops with a clear message instead of guessing. To export shaped strokes, outline them into filled paths first: in Illustrator use Object > Path > Outline Stroke; in Inkscape use Path > Stroke to Path; in Figma use Flatten on the stroked shape. Then upload the SVG again. Closed filled shapes and holes inside them export as before."
     },
     {
       "question": "Is a passing STL the same as tuned slicer settings?",
@@ -260,7 +264,7 @@
             "name": "Can I sell parts made from an exported file?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to Stl. You remain responsible for the rights to the logo, character or artwork you import. Review the Terms of Use at https://svg-to-stl.com/terms/ for the full boundary."
+              "text": "You can use the converter's output for your own projects and commercial parts; there is no per-export fee or royalty charged by SVG to STL. You remain responsible for the rights to the logo, character or artwork you import. Review the Terms of Use for the full boundary."
             }
           },
           {
