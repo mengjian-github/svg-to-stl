@@ -10,7 +10,9 @@
 // then writes public/models/gear-reference.stl as a binary STL in millimetres.
 //
 //   node --experimental-strip-types scripts/generate-gear-reference-stl.mjs
-import { mkdirSync, writeFileSync } from "node:fs";\import { DOMParser } from "linkedom";import { convertSvg } from "../lib/svg-stl.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { DOMParser } from "linkedom";
+import { convertSvg } from "../lib/svg-stl.ts";
 // The engine reads DOMParser as a global at conversion time (browser first,
 // test/script environments supply their own XML parser).
 globalThis.DOMParser = DOMParser;
