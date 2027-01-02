@@ -53,6 +53,10 @@
           "body": "The result readout reports dimensions of 60 × 60 × 3 mm, a volume of about 6,503 mm³, and 752 triangles. The hole line shows the centre opening kept open — 1 hole — and the edge check reads closed ✓, meaning the mesh is watertight. The gear's centre hole is drawn 48 units wide on a 180-unit outer diameter, so at 60 mm across it imports as a 16 mm opening; the mesh preserves it as a true through-hole, not filled paint."
         },
         {
+          "title": "Download the reference STL from this run",
+          "body": "You can download the reference STL produced by this exact run: [gear-reference.stl](/models/gear-reference.stl). It is a binary STL measuring 60 × 60 × 3 mm, with a volume of about 6,503 mm³, 752 triangles and 1 through-hole — the same file the built-in gear sample produces with width 60 mm, extrusion 3 mm and curve detail Standard (128). If your download does not match these numbers when you open it, [tell us how the conversion went](/contact/) and we will check it."
+        },
+        {
           "title": "Cross-check the values in your slicer",
           "body": "Download the STL and import it into your slicer. First confirm the units: the file is written in millimetres, so the slicer should list the part at 60 × 60 × 3 mm without a scale prompt. Then check the centre hole runs completely through the thickness — a cut-through view or the slicer's layer preview should show the opening from top to bottom, not a pocket. The slice volume lands near 6,503 mm³ (a few mm³ of difference between slicers is normal), and the triangle count stays in the hundreds, a light mesh that slices fast."
         },
