@@ -20,5 +20,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: normalizeRoutePath(route.path) === "/" ? "weekly" as const : "monthly" as const,
       priority: normalizeRoutePath(route.path) === "/" ? 0.8 : 0.6,
     })));
-  return [...primary, ...locales];
+  // Explicit entry for a route that is not listed in siteConfig.routes
+  // (its page code lives outside this task's writable scope). Same shape
+  // and trailing-slash convention as the config-driven entries above.
+  const svgTo3dModel: MetadataRoute.Sitemap = [{
+    url: absoluteSiteUrl("/svg-to-3d-model/"),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }];
+  return [...primary, ...locales, ...svgTo3dModel];
 }
